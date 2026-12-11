@@ -1,0 +1,74 @@
+# CI: builds the image and runs the server's tests inside it; lints (zero warnings) and builds the plugin.
+# Trigger: push to main and pull requests, unless only documents or docs/ changed; and by hand.
+# Runner: ubuntu-24.04, a job per part.
+# Does not: lint the documents and workflows (lint.yml does), push an image or publish anything (release.yml does),
+# or reach a reMarkable or a cloud: the tests run against the pretend reMarkable in server/tests. A private repository keeps
+# this workflow disabled and runs scripts/check.sh instead.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  server:
+    name: Server (image, tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: |
+          set -o pipefail
+          docker build --pull -t "rmobsidian:ci" server 2>&1 | tee build.log
+          if grep -Eiq '(^|[^a-z])warning([^a-z]|$)' build.log; then echo "::error::the image build printed a warning"; exit 1; fi
+
+      - name: The server's tests, inside the image
+        run: >
+          docker run --rm -v "$PWD/server/tests:/app/tests:ro" --entrypoint python "rmobsidian:ci"
+          -W error::SyntaxWarning -m unittest discover -s /app/tests
+
+  plugin:
+    name: Plugin (lint, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+
+      - name: Install the build tools the lock file names
+        run: npm ci
+
+      - name: The lint rules of the plugin's host, zero warnings
+        run: npx eslint --max-warnings 0 .
+
+      - name: Build
+        run: npm run build

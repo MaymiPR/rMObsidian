@@ -1,0 +1,240 @@
+# Build and release: builds every part of rMObsidian and, from a pushed version tag, publishes them: the image
+# ghcr.io/maymipr/rmobsidian for amd64 and arm64 (tagged with the version, and latest unless the tag is a candidate),
+# the plugin's three files, the reMarkable file, SHA256SUMS.txt, VERSIONS.txt (what the image was built from),
+# build provenance attestations and the notes (the version's CHANGELOG section).
+# Trigger: a tag that is a bare version (1.2.0, 1.2.0-rc.1), and by hand. By hand it builds and keeps the files as
+# artifacts, and pushes and publishes nothing.
+# Runners: ubuntu-24.04; ubuntu-24.04-arm for the arm64 image, so neither image is built under emulation.
+# Does not: publish from a tag that differs from the version in any part, move latest for a candidate, cancel a
+# running release, or use a secret other than the run's own token. Docker is driven by its command line: no
+# GitHub-owned action exists for it (STANDARDS.md, CI and release standard, rule 2).
+name: Build and release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE: ghcr.io/maymipr/rmobsidian
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      publish: ${{ steps.read.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Every part holds one version, and a pushed tag equals it
+        id: read
+        run: |
+          python3 scripts/check_repo.py >/dev/null || { python3 scripts/check_repo.py | grep ': V: ' || true; }
+          versions="$(python3 scripts/bump_version.py --show | cut -f1 | sort -u)"
+          if [ "$(printf '%s\n' "$versions" | wc -l)" != 1 ]; then echo "::error::the parts disagree: $versions"; exit 1; fi
+          publish=false
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "$GITHUB_REF_NAME" != "$versions" ]; then echo "::error::tag $GITHUB_REF_NAME, but the parts say $versions"; exit 1; fi
+            publish=true
+          fi
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Image (${{ matrix.arch }})
+    needs: version
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: |
+          set -o pipefail
+          docker build --pull \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
+            -t "$IMAGE:$VERSION-$ARCH" server 2>&1 | tee build.log
+          if grep -Eiq '(^|[^a-z])warning([^a-z]|$)' build.log; then echo "::error::the image build printed a warning"; exit 1; fi
+      - name: The server's tests, inside the image
+        run: >
+          docker run --rm -v "$PWD/server/tests:/app/tests:ro" --entrypoint python "$IMAGE:$VERSION-$ARCH"
+          -W error::SyntaxWarning -m unittest discover -s /app/tests
+
+      - name: What the image was built from
+        if: matrix.arch == 'amd64'
+        run: |
+          {
+            echo "rMObsidian $VERSION: what the image holds (amd64; the arm64 image is built in the same run)"
+            echo
+            echo "rmapi (github.com/ddvk/rmapi, master): $(git ls-remote https://github.com/ddvk/rmapi.git refs/heads/master | cut -f1)"
+            docker run --rm --entrypoint python "$IMAGE:$VERSION-$ARCH" --version
+            docker run --rm --entrypoint cat "$IMAGE:$VERSION-$ARCH" /etc/os-release | grep PRETTY_NAME
+            echo
+            docker run --rm --entrypoint python "$IMAGE:$VERSION-$ARCH" -m pip freeze
+          } > VERSIONS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: matrix.arch == 'amd64'
+        with:
+          name: versions
+          path: VERSIONS.txt
+          if-no-files-found: error
+
+      - name: Push the image
+        if: needs.version.outputs.publish == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION-$ARCH"
+
+  manifest:
+    name: Image (one name for both)
+    needs: [version, image]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Join the two images under the version, and under latest for a final release
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tags=(-t "$IMAGE:$VERSION")
+          case "$VERSION" in *-*) ;; *) tags+=(-t "$IMAGE:latest") ;; esac
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+
+  plugin:
+    name: Plugin
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+
+      - name: Install the build tools the lock file names
+        run: npm ci
+
+      - name: The lint rules of the plugin's host, zero warnings
+        run: npx eslint --max-warnings 0 .
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: plugin
+          path: |
+            plugin/main.js
+            plugin/manifest.json
+            plugin/styles.css
+          if-no-files-found: error
+
+  remarkable:
+    name: reMarkable file
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: remarkable
+          path: remarkable/rmobsidian-3.29.qmd
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: [version, manifest, plugin, remarkable]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums and notes
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          python3 ../scripts/release_notes.py "$VERSION" --out ../notes.md
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8   # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: The GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file notes.md "${flags[@]}" dist/*
