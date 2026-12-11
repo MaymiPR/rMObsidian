@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest something new or a change.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature or change, and how you would use it.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options: [Server, reMarkable, Plugin, Not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Examples, links, the reMarkable's software version if it matters.

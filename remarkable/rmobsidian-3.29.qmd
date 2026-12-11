@@ -1,0 +1,153 @@
+; rMObsidian: an entry under "More" in the bar that appears when you hold a document in
+; the list. It is shown for one selected document inside the reMarkable's "Obsidian" folder
+; and reads "Edit as notebook" on a PDF and "Back to PDF" on a notebook. Tapping it asks
+; the rMObsidian Server on your server for the swap, then leaves the hold bar.
+;
+; For reMarkable software 3.29.1.0 only. Needs xovi with qt-resource-rebuilder.
+; Install: copy this file to /home/root/xovi/exthome/qt-resource-rebuilder/ and restart xovi.
+; Remove:  delete the file and restart xovi.
+;
+; The server's address and token are read from /home/root/.config/rmobsidian/config.qml:
+;
+;     import QtQuick 2.5
+;     QtObject {
+;         property string url: "https://rmobsidian.example.com"
+;         property string token: "the RMOBSIDIAN_API_TOKEN of the server"
+;     }
+;
+; Written after createDocumentFromPages and duplicateAnnotatedPages by Mitchell Scott
+; (github.com/rmitchellscott/xovi-qmd-extensions, GPL-3.0-only).
+; SPDX-License-Identifier: GPL-3.0-only
+
+AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
+    ; brings Library (folders and names) and Document (file types) into reach
+    IMPORT xofm.libs.library 1.0
+
+    TRAVERSE FoldoutOverlay#root
+        TRAVERSE ColumnLayout
+            LOCATE AFTER ALL
+            INSERT {
+                // a line that sets the entry apart from the reMarkable's own entries above it
+                ArkControls.FoldoutDivider {
+                    Layout.fillWidth: true
+                    visible: rmObsidianItem.visible
+                }
+
+                ArkControls.FoldoutItem {
+                    id: rmObsidianItem
+
+                    property string status: ""
+                    property var settings: null
+                    property bool busy: false
+
+                    // the one selected document's id, or ""
+                    function selectedId() {
+                        try {
+                            var sel = actionHeader.selection;
+                            if (sel.size !== 1) return "";
+                            return String(sel.firstSelectedId()).replace(/[{}]/g, "");
+                        } catch (e) {
+                            return "";
+                        }
+                    }
+
+                    // true when the document sits somewhere inside the "Obsidian" folder;
+                    // if that cannot be read, the entry shows and the server decides
+                    function inSentFolder(id) {
+                        if (!id) return false;
+                        try {
+                            var top = "";
+                            for (var i = 0; i < 16; i++) {
+                                var parent = String(Library.parentIdForId(id)).replace(/[{}]/g, "");
+                                if (!parent || parent === "undefined" || parent === "null") break;
+                                var entry = Library.entryForId(parent);
+                                if (!entry) break;
+                                top = entry.visibleName;
+                                id = parent;
+                            }
+                            return top === "Obsidian";
+                        } catch (e) {
+                            return true;
+                        }
+                    }
+
+                    // "notebook", "pdf", or "" when the type cannot be read
+                    function kind(id) {
+                        try {
+                            var entry = Library.entryForId(id);
+                            if (entry) return entry.fileType === Document.Notebook ? "notebook" : "pdf";
+                        } catch (e) {}
+                        return "";
+                    }
+
+                    function caption(id) {
+                        var k = kind(id);
+                        if (k === "notebook") return qsTr("Back to PDF");
+                        if (k === "pdf") return qsTr("Edit as notebook");
+                        return qsTr("Edit as notebook / Back to PDF");
+                    }
+
+                    function loadSettings() {
+                        if (settings) return true;
+                        var component = Qt.createComponent("file:///home/root/.config/rmobsidian/config.qml");
+                        if (component.status !== Component.Ready) {
+                            console.log("rMObsidian: " + component.errorString());
+                            return false;
+                        }
+                        var loaded = component.createObject(rmObsidianItem);
+                        if (!loaded || !loaded.url || !loaded.token) return false;
+                        settings = loaded;
+                        return true;
+                    }
+
+                    // The reMarkable's own notice, in the quiet style it uses for "N items were
+                    // duplicated". If that style cannot be named from here, the plain one is used.
+                    function tell(text) {
+                        try {
+                            actionHeader.notificationQueue.enqueue({ "text": text, "style": Notification.Secondary });
+                        } catch (e) {
+                            try { actionHeader.notificationQueue.enqueue({ "text": text }); } catch (e2) {}
+                        }
+                    }
+
+                    function activate() {
+                        var id = selectedId();
+                        if (busy) return;
+                        if (!id) { status = qsTr("Select one document"); return; }
+                        if (!loadSettings()) { status = qsTr("Check config.qml"); return; }
+                        busy = true;
+                        status = qsTr("Switching...");
+                        var xhr = new XMLHttpRequest();
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                            busy = false;
+                            var answer = null;
+                            try { answer = JSON.parse(xhr.responseText); } catch (e) {}
+                            console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
+                            if (xhr.status === 200 && answer && answer.ok) {
+                                tell(answer.mode === "notebook" ? qsTr("Converting to notebook") : qsTr("Converting to PDF"));
+                                try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
+                                return;
+                            }
+                            if (xhr.status === 0) status = qsTr("Cannot reach the server");
+                            else if (xhr.status === 401) status = qsTr("The server refused the token");
+                            else if (xhr.status === 404) status = qsTr("Not a note sent from Obsidian");
+                            else status = qsTr("Server error ") + xhr.status;
+                        };
+                        xhr.open("POST", settings.url + "/api/switch");
+                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
+                        xhr.setRequestHeader("Content-Type", "application/json");
+                        xhr.send(JSON.stringify({ "id": id, "to": "toggle" }));
+                    }
+
+                    Layout.fillWidth: true
+                    visible: inSentFolder(selectedId())
+                    label: status ? status : caption(selectedId())
+                    // the icon shows what the document turns into; both are the reMarkable's own icons
+                    iconSource: kind(selectedId()) === "notebook" ? "qrc:/ark/icons/file_pdf" : "qrc:/ark/icons/notebook"
+                    onClicked: activate()
+                }
+            }
+        END TRAVERSE
+    END TRAVERSE
+END AFFECT

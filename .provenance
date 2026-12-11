@@ -1,0 +1,15 @@
+# Provenance: what this repository holds that has an origin outside it. Every such file is named here with its
+# origin and its licence; a file that is not ours and is not named here does not belong in the tree.
+#
+# from: <path>  <origin, licence>
+from: remarkable/rmobsidian-3.29.qmd  written after patches of xovi-qmd-extensions by Mitchell Scott (github.com/rmitchellscott/xovi-qmd-extensions), GPL-3.0-only; it holds only the lines it adds to the reMarkable's interface
+from: server/rmpatch/main.go  built on the sync code of rmapi (github.com/ddvk/rmapi), AGPL-3.0; it calls that code and copies none of it
+from: deploy/bridge-config.example.json  the configuration format of LiveSync Bridge (github.com/vrtmrz/livesync-bridge), with example values
+from: docs/screenshots/hero.png, remarkable-more.png, remarkable-more-back.png  the photograph in the example note is by Chang Duong (unsplash.com/photos/bogrLtEaJ2Q), Unsplash License
+from: CODE_OF_CONDUCT.md  Contributor Covenant 2.1 (contributor-covenant.org), CC BY 4.0
+from: LICENSE  GNU Affero General Public License v3, verbatim
+#
+# Not in the tree, fetched when the image is built, under their own licences: rmapi, rmc and rmscene, WeasyPrint and
+# its libraries, the Noto Sans and EB Garamond fonts (SIL Open Font License 1.1, their OFL.txt is copied into the image).
+# Nothing of reMarkable's or Obsidian's is in the tree or the image: the reMarkable's page templates are copied by each
+# user from their own reMarkable (docs/INSTALL.md).

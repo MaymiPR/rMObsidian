@@ -1,0 +1,497 @@
+/* rMObsidian. Colours, spacing and type come from Obsidian's own variables, so the screen
+   follows the theme in light and dark. */
+
+/* ---------- the status card ---------- */
+
+.rmobsidian-status {
+	--rmobsidian-mood: var(--color-green);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background: var(--background-secondary);
+	padding: var(--size-4-4);
+	margin-bottom: var(--size-4-6);
+}
+
+.rmobsidian-status[data-mood="warn"] {
+	--rmobsidian-mood: var(--color-orange);
+}
+
+.rmobsidian-status[data-mood="paused"] {
+	--rmobsidian-mood: var(--text-faint);
+}
+
+.rmobsidian-status:not([data-mood]) {
+	--rmobsidian-mood: var(--text-faint);
+}
+
+.rmobsidian-status-head {
+	display: flex;
+	gap: var(--size-4-3);
+	align-items: center;
+}
+
+.rmobsidian-status-icon {
+	--icon-size: 40px;
+	flex: none;
+	display: flex;
+	color: var(--text-normal);
+}
+
+.rmobsidian-status-title {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	font-size: var(--font-ui-medium);
+	font-weight: var(--font-semibold);
+}
+
+.rmobsidian-status-title::before {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--rmobsidian-mood);
+	flex: none;
+}
+
+.rmobsidian-status-line {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	line-height: var(--line-height-tight);
+}
+
+.rmobsidian-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-3);
+}
+
+.rmobsidian-chip {
+	display: flex;
+	gap: var(--size-2-3);
+	align-items: baseline;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.rmobsidian-chip-count {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.rmobsidian-log {
+	margin-top: var(--size-4-3);
+	font-size: var(--font-ui-small);
+}
+
+.rmobsidian-log summary {
+	cursor: pointer;
+	color: var(--text-muted);
+}
+
+.rmobsidian-log-lines {
+	margin-top: var(--size-4-2);
+	padding: var(--size-4-2) var(--size-4-3);
+	max-height: 14em;
+	overflow-y: auto;
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
+}
+
+/* ---------- the folder window ---------- */
+
+.rmobsidian-modal-explain {
+	margin: 0 0 var(--size-4-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.rmobsidian-search {
+	width: 100%;
+	margin-bottom: var(--size-4-2);
+}
+
+.rmobsidian-tree {
+	max-height: 50vh;
+	overflow-y: auto;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	padding: var(--size-4-1);
+}
+
+.rmobsidian-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	min-height: 32px;
+	padding-right: var(--size-4-2);
+	padding-left: calc(var(--rmobsidian-depth, 0) * var(--size-4-5));
+	border-radius: var(--radius-s);
+}
+
+.rmobsidian-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+.rmobsidian-arrow {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	justify-content: center;
+	--icon-size: var(--icon-s);
+}
+
+.rmobsidian-arrow.is-leaf {
+	visibility: hidden;
+}
+
+.rmobsidian-label {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	flex: 1 1 auto;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.rmobsidian-folder-icon {
+	--icon-size: var(--icon-s);
+	display: flex;
+	flex: none;
+	color: var(--text-faint);
+}
+
+.rmobsidian-row.is-on .rmobsidian-folder-icon {
+	color: var(--interactive-accent);
+}
+
+.rmobsidian-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rmobsidian-row:not(.is-on) .rmobsidian-name {
+	color: var(--text-muted);
+}
+
+.rmobsidian-note {
+	flex: none;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.rmobsidian-reset {
+	flex: none;
+	--icon-size: var(--icon-xs);
+}
+
+.rmobsidian-tree-empty {
+	padding: var(--size-4-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.rmobsidian-modal-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-3);
+	margin-top: var(--size-4-3);
+}
+
+.rmobsidian-modal-foot .setting-item {
+	border: none;
+	padding: 0;
+}
+
+.rmobsidian-count {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+/* ---------- removals waiting for an OK ---------- */
+
+.rmobsidian-waiting {
+	border: 1px solid var(--color-orange);
+	border-radius: var(--radius-l);
+	padding: var(--size-4-4);
+	margin-bottom: var(--size-4-6);
+}
+
+.rmobsidian-waiting {
+	background: var(--background-secondary);
+}
+
+.rmobsidian-waiting-title {
+	font-weight: var(--font-semibold);
+}
+
+.rmobsidian-waiting-head {
+	margin-bottom: var(--size-2-3);
+}
+
+.rmobsidian-waiting .setting-item {
+	border: none;
+	padding: var(--size-4-3) 0 0;
+}
+
+/* ---------- list and agreement windows ---------- */
+
+.rmobsidian-list {
+	max-height: 50vh;
+	overflow-y: auto;
+}
+
+.rmobsidian-list .setting-item-name {
+	overflow-wrap: anywhere;
+}
+
+.rmobsidian-agree {
+	display: flex;
+	gap: var(--size-4-2);
+	align-items: flex-start;
+	margin: var(--size-4-3) 0;
+	cursor: pointer;
+}
+
+.rmobsidian-agree input {
+	flex: none;
+	margin-top: 3px;
+}
+
+/* ---------- comparing two versions ---------- */
+
+.rmobsidian-compare-modal {
+	width: min(920px, 94vw);
+}
+
+.rmobsidian-compare {
+	--rmobsidian-reMarkable: var(--color-orange);
+	--rmobsidian-reMarkable-rgb: var(--color-orange-rgb);
+	--rmobsidian-vault: var(--color-purple);
+	--rmobsidian-vault-rgb: var(--color-purple-rgb);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	overflow: hidden;
+}
+
+.rmobsidian-compare-head,
+.rmobsidian-compare-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.rmobsidian-compare-head {
+	background: var(--background-secondary);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.rmobsidian-compare-title {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2) var(--size-4-3);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+}
+
+.rmobsidian-compare-title.rmobsidian-side-reMarkable {
+	box-shadow: inset 0 -2px 0 var(--rmobsidian-reMarkable);
+}
+
+.rmobsidian-compare-title.rmobsidian-side-obsidian {
+	box-shadow: inset 0 -2px 0 var(--rmobsidian-vault);
+	border-left: 1px solid var(--background-modifier-border);
+}
+
+.rmobsidian-compare-icon {
+	--icon-size: var(--icon-s);
+	display: flex;
+	color: var(--text-muted);
+}
+
+.rmobsidian-compare-body {
+	max-height: 55vh;
+	overflow-y: auto;
+	padding: var(--size-4-1) 0;
+	font-size: var(--font-ui-small);
+	line-height: var(--line-height-normal);
+}
+
+.rmobsidian-compare-cell {
+	padding: 2px var(--size-4-3);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.rmobsidian-compare-cell.rmobsidian-side-obsidian {
+	border-left: 1px solid var(--background-modifier-border);
+}
+
+.rmobsidian-compare-row.is-same .rmobsidian-compare-cell {
+	color: var(--text-muted);
+}
+
+.rmobsidian-compare-row:not(.is-same) .rmobsidian-side-reMarkable:not(.is-missing) {
+	background: rgba(var(--rmobsidian-reMarkable-rgb), 0.12);
+}
+
+.rmobsidian-compare-row:not(.is-same) .rmobsidian-side-obsidian:not(.is-missing) {
+	background: rgba(var(--rmobsidian-vault-rgb), 0.12);
+}
+
+.rmobsidian-compare-cell.is-missing {
+	background: repeating-linear-gradient(135deg, transparent 0 6px, var(--background-modifier-border) 6px 7px);
+	opacity: 0.6;
+}
+
+.rmobsidian-side-reMarkable .rmobsidian-word {
+	background: rgba(var(--rmobsidian-reMarkable-rgb), 0.35);
+	border-radius: 3px;
+}
+
+.rmobsidian-side-obsidian .rmobsidian-word {
+	background: rgba(var(--rmobsidian-vault-rgb), 0.35);
+	border-radius: 3px;
+}
+
+/* On a phone the two columns become one: each version's line under the other. */
+@media (max-width: 600px) {
+	.rmobsidian-compare-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rmobsidian-compare-row.is-same .rmobsidian-side-obsidian,
+	.rmobsidian-compare-cell.is-missing {
+		display: none;
+	}
+
+	.rmobsidian-compare-cell.rmobsidian-side-obsidian {
+		border-left: none;
+	}
+
+	.rmobsidian-compare-row:not(.is-same) .rmobsidian-side-reMarkable {
+		box-shadow: inset 3px 0 0 var(--rmobsidian-reMarkable);
+	}
+
+	.rmobsidian-compare-row:not(.is-same) .rmobsidian-side-obsidian {
+		box-shadow: inset 3px 0 0 var(--rmobsidian-vault);
+	}
+}
+
+/* ---------- the conflict card ---------- */
+
+.rmobsidian-conflict {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+	padding: var(--size-4-2) 0;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.rmobsidian-conflict:first-of-type {
+	margin-top: var(--size-4-3);
+}
+
+.rmobsidian-conflict-name {
+	font-weight: var(--font-semibold);
+	overflow-wrap: anywhere;
+}
+
+.rmobsidian-conflict-where {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.rmobsidian-waiting-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.rmobsidian-waiting-icon {
+	--icon-size: var(--icon-m);
+	display: flex;
+	color: var(--color-orange);
+}
+
+/* ---------- the front page's rows, and a page's header ---------- */
+
+.rmobsidian-hidden {
+	display: none;
+}
+
+.rmobsidian-nav {
+	cursor: pointer;
+}
+
+.rmobsidian-nav:hover .setting-item-name {
+	color: var(--text-accent);
+}
+
+.rmobsidian-nav-icon {
+	--icon-size: var(--icon-l);
+	display: flex;
+	flex: none;
+	margin-right: var(--size-4-3);
+	color: var(--text-muted);
+}
+
+.rmobsidian-back {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-3);
+	margin-bottom: var(--size-4-4);
+}
+
+.rmobsidian-back-button {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	padding: var(--size-2-2) var(--size-4-2) var(--size-2-2) var(--size-2-2);
+	color: var(--text-muted);
+}
+
+.rmobsidian-page-title {
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+}
+
+/* ---------- the notice for a conflict ---------- */
+
+.rmobsidian-notice-detail {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.rmobsidian-notice-button {
+	margin-top: var(--size-4-2);
+}
+
+/* ---------- list numbers as the reMarkable counts them ---------- */
+
+/* The typed number is shrunk to nothing and the reMarkable's number is drawn in its place, at
+   the size the plugin measured from the editor. A typed "10" shown as "3" then takes the
+   room of one digit, so the item lines up with the single-digit items around it. */
+.rmobsidian-renumber,
+.rmobsidian-renumber * {
+	font-size: 0 !important;
+}
+
+.rmobsidian-renumber::before {
+	content: attr(data-reMarkable);
+	font-size: var(--rmobsidian-size, var(--font-text-size));
+	color: var(--list-marker-color);
+}

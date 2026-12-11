@@ -1,0 +1,44 @@
+# rMObsidian Server and the LiveSync Bridge it reads the vault through. Copy to compose.yml in a folder of its own
+# on the machine that runs it, beside .env (from env.example). docs/INSTALL.md has the steps.
+services:
+  livesync-bridge:
+    build:
+      context: ./livesync-bridge   # git clone https://github.com/vrtmrz/livesync-bridge
+      pull: true                   # build on the newest base image
+    image: localhost/livesync-bridge:latest
+    container_name: livesync-bridge
+    restart: unless-stopped
+    volumes:
+      - ./bridge:/app/dat                      # config.json, from bridge-config.example.json
+      - ./vault:/app/data                      # the vault as plain files
+      - ./state:/deno-dir/location_data        # the bridge's own state
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  rmobsidian:
+    image: ghcr.io/maymipr/rmobsidian:latest
+    pull_policy: always                        # every start takes the newest release
+    container_name: rmobsidian
+    restart: unless-stopped
+    env_file: .env                             # RMOBSIDIAN_API_TOKEN, for the switch on the reMarkable
+    environment:
+      - RMAPI_HOST=https://remarkable.example.com   # your rmfakecloud; http://rmfakecloud:3000 on the same Docker network
+      - INTERVAL_SECONDS=120
+      - KUMA_PUSH_URL=
+    ports:
+      - "127.0.0.1:8080:8080"                  # the API for the reMarkable's switch; put a TLS proxy in front of it
+    volumes:
+      - ./vault:/vault                         # the same folder the bridge writes
+      - ./rmapi:/config                        # the server's login to rmfakecloud (rmapi.conf)
+      - ./rmobsidian-state:/state              # what the server remembers
+      - ./templates:/templates:ro              # the reMarkable's page templates, copied from your reMarkable
+    depends_on:
+      - livesync-bridge
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not sync, is lost, or behaves differently from what the documents say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Leave out host names, addresses and tokens of your own installation.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. On the reMarkable ...
+        2. In Obsidian ...
+        3. After the next sync ...
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options: [Server, reMarkable, Plugin, Not sure]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: rMObsidian version
+      description: The plugin's status box shows the server's version; Community plugins shows the plugin's.
+      placeholder: "1.x.y"
+    validations:
+      required: true
+  - type: input
+    id: reMarkable
+    attributes:
+      label: reMarkable and its software version
+      placeholder: "Paper Pro Move, 3.29.1.0"
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Where the server runs
+      placeholder: "Raspberry Pi 5, Debian 13, Docker 29"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: "The server's lines around the time it happened: docker compose logs --tail 80 rmobsidian. Remove anything private."
+      render: text

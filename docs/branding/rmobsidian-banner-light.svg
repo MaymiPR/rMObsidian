@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="rMObsidian: Your Obsidian notes on reMarkable, and back">
+  <!-- the mark: the reMarkable's outline with the other app's sign inside it -->
+  <g transform="translate(544 20) scale(2)" fill="none"><rect x="19" y="7" width="58" height="82" rx="11" stroke="#5B45C9" stroke-width="5"/><path d="M49.5 23.5 L63 44.5 L56.5 70 L41 72.5 L33 48.5 Z" fill="#5B45C9" stroke="#5B45C9" stroke-width="4" stroke-linejoin="round"/><path d="M47.5 51 L49.9 18.5 M47.5 51 L58.6 74.5 M47.5 51 L28.1 47.7" stroke="#FFFFFF" stroke-width="2.6"/></g>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">
+    <text x="640" y="290" font-size="84" font-weight="700" fill="#5B45C9" letter-spacing="1">rMObsidian</text>
+    <text x="640" y="338" font-size="28" fill="#3b3d42">Your Obsidian notes on reMarkable, and back</text>
+    <text x="640" y="392" font-size="20" fill="#7a7d82" letter-spacing="1">Server · reMarkable · Plugin   ·   Self-hosted   ·   Open source</text>
+  </g>
+</svg>

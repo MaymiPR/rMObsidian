@@ -1,0 +1,15 @@
+{
+  "peers": [
+    {
+      "type": "couchdb", "name": "vault-db", "group": "main",
+      "url": "http://couchdb:5984", "database": "obsidian_vault",
+      "username": "obsidian", "password": "<couchdb-password>",
+      "passphrase": "<e2ee-passphrase>", "obfuscatePassphrase": "<e2ee-passphrase>",
+      "baseDir": "", "useRemoteTweaks": true, "pathNormalizationVersion": 1
+    },
+    {
+      "type": "storage", "name": "vault-files", "group": "main",
+      "baseDir": "./data/", "scanOfflineChanges": true, "pathNormalizationVersion": 1
+    }
+  ]
+}

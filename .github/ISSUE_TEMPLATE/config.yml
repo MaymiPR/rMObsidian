@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Install steps and their checks
+    url: https://github.com/MaymiPR/rMObsidian/blob/main/docs/INSTALL.md
+    about: Every step of the install ends with a check. See which one fails before reporting.
+  - name: Which reMarkable software is supported?
+    url: https://github.com/MaymiPR/rMObsidian#compatibility
+    about: The reMarkable part is written for one software version. The table lists what has run on a device.

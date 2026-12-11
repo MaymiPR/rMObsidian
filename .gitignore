@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+rmapi.conf
+config.json
+!*.example.json
+.DS_Store
+node_modules/
+output/

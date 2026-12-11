@@ -1,0 +1,33 @@
+# Changelog
+
+User-facing changes per version, newest first. `## Unreleased` collects the next release; `scripts/bump_version.py`
+adds `## x.y.z (date)` under it, and `scripts/release_notes.py` publishes that section as the release notes. Under
+each version: `### Highlights` (prose, optional), then `### New`, `### Improved`, `### Fixed`, `### Known issues`,
+each only when it has content, with bullets `- **Topic:** what changed, naming the part`.
+
+## Unreleased
+
+### Highlights
+
+The first public release: the three parts, installed from this repository's releases.
+
+### New
+
+- **Notebooks in the vault (Server):** notebooks in chosen reMarkable folders become notes, with typed text as Markdown
+  and each page as an image.
+- **Text back to the reMarkable (Server):** editing a page note's text changes the typed text on that reMarkable page.
+- **Notes on the reMarkable (Server):** notes in chosen vault folders are sent as PDFs sized for the reMarkable, and ink
+  written on them comes back as a note.
+- **A note as a notebook (Server, reMarkable, Plugin):** a sent note is switched to a notebook and back, from the
+  reMarkable's **More** menu or from Obsidian, and kept in step while it is a notebook.
+- **Settings screen (Plugin):** folders to sync, pause, status, conflicts with a side-by-side compare, removal
+  rules, the trash, and list numbers shown as the reMarkable counts them.
+- **Conflicts (Server, Plugin):** a note changed in both places is asked about or joined, as the setting says,
+  including a page the reMarkable merged by itself while it was offline.
+- **Removing and deleting (Server, Plugin):** removals go to a trash on each side; a mass removal waits for approval.
+
+### Known issues
+
+- **Offline edits that only delete:** a page the reMarkable merged by itself is recognised by the text it typed. An
+  offline edit that only removed text, or only changed bold and italic, is taken as merged.
+- **List numbers in a PDF export (Plugin):** Obsidian's PDF export shows the typed numbers.
