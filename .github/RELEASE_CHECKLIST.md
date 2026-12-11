@@ -27,8 +27,8 @@ STANDARDS.md.
 - [ ] A first release, or the workflows changed since the last one: Build and release run by hand on `main`
   (artifacts only) and its files checked.
 - [ ] Approval for the tag recorded with its date.
-- [ ] `python scripts/bump_version.py <version> --tag`, then `git push origin <version>` (a `-rc.N` tag first for a
-  pre-release).
+- [ ] `python scripts/bump_version.py <version> --tag`, then `git push origin <version>`; or Build and release run by
+  hand with the version typed in (a `-rc.N` version first for a pre-release).
 - [ ] The release run is green on every job with zero warnings.
 
 ## After

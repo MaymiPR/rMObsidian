@@ -2,8 +2,9 @@
 # ghcr.io/maymipr/rmobsidian for amd64 and arm64 (tagged with the version, and latest unless the tag is a candidate),
 # the plugin's three files, the reMarkable file, SHA256SUMS.txt, VERSIONS.txt (what the image was built from),
 # build provenance attestations and the notes (the version's CHANGELOG section).
-# Trigger: a tag that is a bare version (1.2.0, 1.2.0-rc.1), and by hand. By hand it builds and keeps the files as
-# artifacts, and pushes and publishes nothing.
+# Trigger: a pushed tag that is a bare version (1.2.0, 1.2.0-rc.1), and by hand. By hand with a version typed in, it
+# publishes that version from the branch it runs on and creates the tag; by hand with the field left empty, it
+# builds and keeps the files as artifacts, and pushes and publishes nothing.
 # Runners: ubuntu-24.04; ubuntu-24.04-arm for the arm64 image, so neither image is built under emulation.
 # Does not: publish from a tag that differs from the version in every part (a candidate tag adds -rc.N to it), move latest for a candidate, cancel a
 # running release, or use a secret other than the run's own token. Docker is driven by its command line: no
@@ -15,6 +16,11 @@ on:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+*"
   workflow_dispatch:
+    inputs:
+      version:
+        description: The version to publish (1.2.0 or 1.2.0-rc.1). Empty builds without publishing.
+        required: false
+        type: string
 
 concurrency:
   group: release-${{ github.ref }}
@@ -43,19 +49,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Every part holds one version, and a pushed tag equals it
+      - name: Every part holds one version, and the tag or the typed version equals it
         id: read
+        env:
+          TYPED: ${{ inputs.version }}
         run: |
           python3 scripts/check_repo.py >/dev/null || { python3 scripts/check_repo.py | grep ': V: ' || true; }
           versions="$(python3 scripts/bump_version.py --show | cut -f1 | sort -u)"
           if [ "$(printf '%s\n' "$versions" | wc -l)" != 1 ]; then echo "::error::the parts disagree: $versions"; exit 1; fi
           publish=false
           version="$versions"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
+          asked=""
+          if [ "$GITHUB_REF_TYPE" = tag ]; then asked="$GITHUB_REF_NAME"; elif [ -n "${TYPED:-}" ]; then asked="$TYPED"; fi
+          if [ -n "$asked" ]; then
+            if ! printf '%s' "$asked" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then echo "::error::not a version: $asked"; exit 1; fi
             # A candidate (1.2.0-rc.1) is a build of the version the parts hold (1.2.0), published under its own name.
-            if [ "${GITHUB_REF_NAME%%-rc.*}" != "$versions" ]; then echo "::error::tag $GITHUB_REF_NAME, but the parts say $versions"; exit 1; fi
+            if [ "${asked%%-rc.*}" != "$versions" ]; then echo "::error::asked for $asked, but the parts say $versions"; exit 1; fi
             publish=true
-            version="$GITHUB_REF_NAME"
+            version="$asked"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
@@ -240,4 +251,6 @@ jobs:
         run: |
           flags=()
           case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file notes.md "${flags[@]}" dist/*
+          # From a pushed tag, the tag must exist; run by hand, the release creates the tag on this commit.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then flags+=(--verify-tag); else flags+=(--target "$GITHUB_SHA"); fi
+          gh release create "$VERSION" --title "$VERSION" --notes-file notes.md "${flags[@]}" dist/*

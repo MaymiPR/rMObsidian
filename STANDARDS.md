@@ -125,7 +125,7 @@ its host's libraries are pinned to the versions the host's package asks for.
 |---|---|---|
 | Lint (`lint.yml`) | push to main, pull request, by hand | Markdown, YAML, actionlint with shellcheck, the shell scripts, `scripts/check_repo.py`; one Ubuntu job |
 | CI (`ci.yml`) | push to main and pull request (documents and `docs/` ignored), by hand | builds the image and runs the server's tests inside it; lints and builds the plugin; builds the reMarkable app; zero warnings |
-| Build and release (`release.yml`) | a version tag, by hand (artifacts only) | the tag checked against every version; the image for amd64 and arm64, the plugin, the reMarkable part; on a pushed tag only: the image pushed, checksums, attestations, notes, the GitHub release |
+| Build and release (`release.yml`) | a version tag; by hand, with a version to publish it or without for artifacts only | the tag checked against every version; the image for amd64 and arm64, the plugin, the reMarkable part; on a pushed tag only: the image pushed, checksums, attestations, notes, the GitHub release |
 
 ### Rules
 
@@ -137,8 +137,8 @@ its host's libraries are pinned to the versions the host's package asks for.
    holds `id-token` and `attestations` for the build provenance attestations; `packages: write` only on the jobs that
    push the image; no other job has a write permission; `persist-credentials: false` on every checkout.
 4. `workflow_dispatch` on every workflow; one concurrency group per workflow and ref; Lint and CI cancel the
-   superseded run, Build and release never cancels and publishes only from a pushed tag that equals the version in
-   every part. Every job states a time limit (`timeout-minutes`).
+   superseded run, Build and release never cancels and publishes only a version that every part holds, from a pushed tag or from a run
+   by hand that names it (the release then creates the tag). Every job states a time limit (`timeout-minutes`).
 5. Every file a workflow downloads is checked against its SHA-256 before it is used, and a tool it installs is named
    with its exact version.
 6. No secret value is echoed. The workflows use the run's own token and no other secret.
@@ -172,7 +172,8 @@ its host's libraries are pinned to the versions the host's package asks for.
    `docs/INSTALL.md`, on the reMarkable software the compatibility table names.
 5. `python scripts/bump_version.py x.y.z` writes the version into every part, dates the CHANGELOG section and
    commits. Push main.
-6. On approval, `bump_version.py x.y.z --tag` and push the tag. Build and release publishes the image, the files of
+6. On approval, `bump_version.py x.y.z --tag` and push the tag, or run Build and release by hand with the version.
+   Build and release publishes the image, the files of
    every other part, `SHA256SUMS.txt`, `VERSIONS.txt`, the attestations and the notes; a `-rc.N` tag publishes a
    pre-release and leaves the image's `latest` where it is.
 7. A release that fails after the tag is fixed on main and shipped as the next patch version. A tag, a release or an
