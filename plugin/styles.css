@@ -495,3 +495,37 @@
 	font-size: var(--rmobsidian-size, var(--font-text-size));
 	color: var(--list-marker-color);
 }
+
+/* ---- Notebooks from the reMarkable, as they show in the vault ---- */
+/* Page images keep their space while a new version loads, so an updated page
+   swaps in place. "auto" uses the image's own shape once loaded; 954 / 1696 is
+   the Paper Pro Move's page shape, used until then. */
+.internal-embed[src*="/Page "][src$=".svg"] img {
+  aspect-ratio: auto 954 / 1696;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+
+/* In a notebook's cover note, pages are shown at medium size, centred.
+   Change 60% to make them bigger or smaller. */
+.markdown-embed .internal-embed[src*="/Page "][src$=".svg"] img {
+  width: 60%;
+  display: block;
+  margin: 0 auto;
+}
+
+/* Numbered lists inside notebook pages follow the reMarkable: 1. then a. then i. */
+.markdown-embed ol ol {
+  list-style-type: lower-alpha;
+}
+.markdown-embed ol ol ol {
+  list-style-type: lower-roman;
+}
+
+/* Hide each notebook's "<Notebook> Images" folder in the file explorer. The images
+   are still in the vault, so pages show them as before. Only folders under
+   reMarkable/ are hidden; delete this rule to see them again. */
+.nav-folder:has(> .nav-folder-title[data-path^="reMarkable/"][data-path$=" Images"]) {
+  display: none;
+}

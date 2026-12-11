@@ -60,9 +60,8 @@ local check, a run of every part on a device, `python scripts/bump_version.py x.
 |---|---|
 | `server/` | `rmobsidian_server.py` (the loop, the API, every rule), `rm_text.py`, `rm_convert.py` and `rm_writeback.py` (the reMarkable's typed text, read and written), `rm_ink.py` and `rm_templates.py` (page images), `md_pdf.py` (notes to PDF), `rmpatch/` (replaces files inside a document in the cloud), `tools/`, `tests/` |
 | `remarkable/` | `rmobsidian-3.29.qmd`, the entry under More; `config.example.qml` |
-| `plugin/` | the Obsidian plugin: `src/main.ts` (the plugin and its settings screen), `model.ts` (the settings and status files), `folders.ts`, `lists.ts`, `compare.ts` (its windows), `numbers.ts` and `reading.ts` (list numbers as the reMarkable counts them) |
+| `plugin/` | the Obsidian plugin: `src/main.ts` (the plugin and its settings screen), `model.ts` (the settings and status files), `folders.ts`, `lists.ts`, `compare.ts` (its windows), `numbers.ts` and `reading.ts` (list numbers as the reMarkable counts them), `styles.css` (the plugin's screens, and how notebooks from the reMarkable look in the vault) |
 | `deploy/` | the compose file, the env file and the bridge's configuration, as examples |
-| `obsidian/` | `remarkable-pages.css`, a CSS snippet for the vault |
 | `docs/`, `scripts/`, `.github/` | as STANDARDS.md describes |
 
 ## How the parts talk

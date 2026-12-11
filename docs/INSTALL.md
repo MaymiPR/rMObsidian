@@ -133,9 +133,9 @@ docker compose logs -f --tail 30 rmobsidian
    the plugin up to date.
 3. Open Settings, rMObsidian. Choose the vault folders to send to the reMarkable and the reMarkable folders to bring into
    the vault.
-4. Optional: copy [`obsidian/remarkable-pages.css`](../obsidian/remarkable-pages.css) into the vault's
-   `.obsidian/snippets/` and switch it on under Settings, Appearance, CSS snippets. It hides the page images'
-   folders and tightens the page list of a notebook's note.
+
+The plugin also styles notebooks in the vault: page images keep their place while they update, a notebook's note
+shows its pages at a readable size, and the folders of page images stay out of the file list.
 
 On a phone the steps are the same. Without BRAT, download `main.js`, `manifest.json` and `styles.css` from the
 latest release into `.obsidian/plugins/rmobsidian/` in the vault and enable the plugin.

@@ -22,6 +22,8 @@ The first public release: the three parts, installed from this repository's rele
   reMarkable's **More** menu or from Obsidian, and kept in step while it is a notebook.
 - **Settings screen (Plugin):** folders to sync, pause, status, conflicts with a side-by-side compare, removal
   rules, the trash, and list numbers shown as the reMarkable counts them.
+- **Notebooks in the file list (Plugin):** page images keep their place while they update, a notebook's note shows
+  its pages at a readable size, and the folders of page images are hidden.
 - **Conflicts (Server, Plugin):** a note changed in both places is asked about or joined, as the setting says,
   including a page the reMarkable merged by itself while it was offline.
 - **Removing and deleting (Server, Plugin):** removals go to a trash on each side; a mass removal waits for approval.
