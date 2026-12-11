@@ -3,6 +3,7 @@
     python scripts/bump_version.py 1.2.0 --dry     # show what would change
     python scripts/bump_version.py 1.2.0           # write, and commit "Release 1.2.0"
     python scripts/bump_version.py 1.2.0 --tag     # create the annotated tag 1.2.0 on the release commit (not pushed)
+    python scripts/bump_version.py 1.2.0-rc.1 --tag   # a candidate of 1.2.0: tagged on the same commit, no file changes
     python scripts/bump_version.py --show          # print the version each file holds
 
 A version is never edited by hand. The tag is the bare version, without a leading v (STANDARDS.md, Versions).
@@ -83,7 +84,8 @@ def main():
         sys.exit('the version is x.y.z or x.y.z-rc.N')
     git = lambda *a: subprocess.run(['git', '-C', ROOT, *a], check=True)
     if args.tag:
-        if set(read_versions().values()) != {args.version}:
+        # a candidate (1.2.0-rc.1) is tagged on the commit that holds its version (1.2.0)
+        if set(read_versions().values()) != {args.version.split('-rc.')[0]}:
             sys.exit('the files do not hold this version: run without --tag first')
         git(*IDENTITY, 'tag', '-a', args.version, '-m', args.version)
         print(f'tag {args.version} created; push it on approval: git push origin {args.version}')

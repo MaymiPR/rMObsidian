@@ -5,7 +5,7 @@
 # Trigger: a tag that is a bare version (1.2.0, 1.2.0-rc.1), and by hand. By hand it builds and keeps the files as
 # artifacts, and pushes and publishes nothing.
 # Runners: ubuntu-24.04; ubuntu-24.04-arm for the arm64 image, so neither image is built under emulation.
-# Does not: publish from a tag that differs from the version in any part, move latest for a candidate, cancel a
+# Does not: publish from a tag that differs from the version in every part (a candidate tag adds -rc.N to it), move latest for a candidate, cancel a
 # running release, or use a secret other than the run's own token. Docker is driven by its command line: no
 # GitHub-owned action exists for it (STANDARDS.md, CI and release standard, rule 2).
 name: Build and release
@@ -50,11 +50,14 @@ jobs:
           versions="$(python3 scripts/bump_version.py --show | cut -f1 | sort -u)"
           if [ "$(printf '%s\n' "$versions" | wc -l)" != 1 ]; then echo "::error::the parts disagree: $versions"; exit 1; fi
           publish=false
+          version="$versions"
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            if [ "$GITHUB_REF_NAME" != "$versions" ]; then echo "::error::tag $GITHUB_REF_NAME, but the parts say $versions"; exit 1; fi
+            # A candidate (1.2.0-rc.1) is a build of the version the parts hold (1.2.0), published under its own name.
+            if [ "${GITHUB_REF_NAME%%-rc.*}" != "$versions" ]; then echo "::error::tag $GITHUB_REF_NAME, but the parts say $versions"; exit 1; fi
             publish=true
+            version="$GITHUB_REF_NAME"
           fi
-          echo "version=$versions" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   image:
