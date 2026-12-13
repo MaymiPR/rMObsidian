@@ -31,6 +31,8 @@ zero() {
 }
 
 if have python3; then run repo python3 scripts/check_repo.py; else note repo incomplete; fi
+# the reMarkable menu file as qmldiff reads it (with Qt's qmlformat, if installed, the inserted QML is parsed too)
+if have python3; then run qmd python3 scripts/check_qmd.py remarkable/rmobsidian-3.29.qmd; else note qmd incomplete; fi
 
 if have markdownlint-cli2; then run markdown markdownlint-cli2 "**/*.md" "#**/node_modules"
 else note markdown incomplete; fi

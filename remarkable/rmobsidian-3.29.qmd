@@ -88,7 +88,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         var found = false;
                         var walk = function (item, depth) {
                             if (!item || found || depth > 6) return;
-                            if (String(item).indexOf("QQuickImage") === 0 && /^image:\/\/arkimageprovider\//.test(String(item.source))) {
+                            if (String(item).indexOf("QQuickImage") === 0 && String(item.source).indexOf("image:" + "/" + "/arkimageprovider/") === 0) {
                                 item.source = "file:///home/root/.config/rmobsidian/" + file + ".svg";
                                 found = true;
                                 return;
