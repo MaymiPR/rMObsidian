@@ -7,7 +7,7 @@ change and release) and [STANDARDS.md](STANDARDS.md) (the rules in full).
 
 ## The check
 
-One command proves a change, and it is the proof while the repository is private and no workflow runs:
+One command proves a change locally, before CI runs the same checks on the pull request:
 
 ```text
 bash scripts/check.sh
@@ -57,8 +57,7 @@ over, every push and every pull request. It never installs a tool and never down
 - Never ask for, print or compare a secret in the clear. A token is compared by its length and a short fingerprint.
 - Never commit anything of reMarkable's or Obsidian's: a firmware file, a template, a font, an icon, an extracted
   interface file. A patch holds only the lines it adds.
-- Never push, tag, publish a release, change the repository's visibility, open a pull request on a private
-  repository or enable a workflow without the owner's approval, given for that action. A private repository runs no
-  workflow.
+- Never push a tag, publish a release, change the repository's visibility or change a workflow's triggers
+  without the owner's approval, given for that action. A change reaches `main` only through a pull request.
 - Never install or download a tool or a dependency without the owner's approval, and never silence a warning with a
   global setting.
