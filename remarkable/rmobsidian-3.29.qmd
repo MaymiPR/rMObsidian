@@ -137,7 +137,9 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     width: 0
                     height: 0
                     source: "file:///home/root/.config/rmobsidian/archive-server.svg"
-                    onStatusChanged: if (status === Image.Ready) Qt.callLater(rmArchiveItem.drawIcons)
+                    onStatusChanged: {
+                        if (status === Image.Ready) Qt.callLater(rmArchiveItem.drawIcons);
+                    }
                 }
                 Image {
                     id: rmCloudIcon
@@ -145,7 +147,9 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     width: 0
                     height: 0
                     source: "file:///home/root/.config/rmobsidian/archive-cloud.svg"
-                    onStatusChanged: if (status === Image.Ready) Qt.callLater(rmArchiveItem.drawIcons)
+                    onStatusChanged: {
+                        if (status === Image.Ready) Qt.callLater(rmArchiveItem.drawIcons);
+                    }
                 }
 
                 // a line that sets the Obsidian entry apart from the archive entries above it
