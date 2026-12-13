@@ -95,6 +95,28 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                                 if (entry === rmArchiveItem || entry.label === undefined || !entry.iconSource) continue;
                                 if (/archiv/i.test(String(entry.label))) { archiveIcon = entry.iconSource; cloudEntry = entry; break; }
                             }
+                            // What the menu holds and how its archive entry draws its icon, in the journal
+                            // (journalctl -u xochitl | grep rMObsidian): the icons are set from this.
+                            for (var k = 0; k < entries.length; k++) {
+                                var e2 = entries[k];
+                                if (e2.label !== undefined) console.log("rMObsidian: menu entry \"" + e2.label + "\" icon \"" + e2.iconSource + "\" " + String(e2));
+                            }
+                            if (cloudEntry) {
+                                var walk = function (item, depth) {
+                                    if (!item || depth > 6) return;
+                                    var props = [];
+                                    var names = ["source", "icon", "iconSource", "iconName", "name", "color", "sourceSize", "width", "height", "visible"];
+                                    for (var n = 0; n < names.length; n++) {
+                                        try { if (item[names[n]] !== undefined) props.push(names[n] + "=" + String(item[names[n]])); } catch (e3) {}
+                                    }
+                                    console.log("rMObsidian: " + new Array(depth + 1).join("  ") + String(item) + " " + props.join(" "));
+                                    var kids = item.children || [];
+                                    for (var c = 0; c < kids.length; c++) walk(kids[c], depth + 1);
+                                };
+                                walk(cloudEntry, 0);
+                            } else {
+                                console.log("rMObsidian: no archive entry found in this menu");
+                            }
                             // the cloud may have been drawn before the entry was found
                             if (cloudEntry && rmCloudIcon.status === Image.Ready) cloudEntry.iconSource = iconFor("archive-cloud");
                         } catch (e) {}
