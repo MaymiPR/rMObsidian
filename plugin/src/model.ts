@@ -423,6 +423,36 @@ export interface ShownNumber {
 	typed: number;
 	/** The number the reMarkable shows for this item. */
 	remarkable: number;
+	/** How deep the item is: 0, 1 or 2. */
+	level: number;
+	/** What the reMarkable writes for it: "3" at the first level, "c" at the second, "iii" at the third. */
+	label: string;
+}
+
+/** A number as the reMarkable writes it at a list level: 1, then a, then i. */
+export function listLabel(n: number, level: number): string {
+	const value = Math.max(1, Math.floor(n));
+	if (level % 3 === 0) return String(value);
+	if (level % 3 === 1) {
+		let rest = value;
+		let out = "";
+		while (rest > 0) {
+			rest -= 1;
+			out = String.fromCharCode(97 + (rest % 26)) + out;
+			rest = Math.floor(rest / 26);
+		}
+		return out;
+	}
+	const romans: [number, string][] = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+	let rest = Math.min(value, 3999);
+	let out = "";
+	for (const [size, letters] of romans) {
+		while (rest >= size) {
+			out += letters;
+			rest -= size;
+		}
+	}
+	return out;
 }
 
 /**
@@ -465,7 +495,7 @@ export function remarkableNumbers(lines: string[]): (ShownNumber | null)[] {
 			counters.set(level, next);
 			const from = (numbered[1] ?? "").length;
 			const digits = numbered[2] ?? "";
-			out.push({ from, to: from + digits.length, typed: Number(digits), remarkable: next });
+			out.push({ from, to: from + digits.length, typed: Number(digits), remarkable: next, level, label: listLabel(next, level) });
 			continue;
 		}
 		const bullet = /^([\t ]*)[-*+] /.exec(line);

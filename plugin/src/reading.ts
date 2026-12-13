@@ -34,5 +34,12 @@ export function renumber(block: HTMLElement, numbers: number[]): boolean {
 	items.forEach((item, i) => {
 		item.value = numbers[i] ?? 1;
 	});
+	// 1. at the first level, a. at the second, i. at the third, as the reMarkable writes them
+	const styles = ["decimal", "lower-alpha", "lower-roman"];
+	for (const list of Array.from(block.querySelectorAll<HTMLOListElement>("ol"))) {
+		let level = 0;
+		for (let up = list.parentElement; up && up !== block; up = up.parentElement) if (up.tagName === "LI") level++;
+		list.style.listStyleType = styles[Math.min(level, 2)] ?? "decimal";
+	}
 	return true;
 }
