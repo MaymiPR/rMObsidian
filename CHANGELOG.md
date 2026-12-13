@@ -35,6 +35,8 @@ The first public release: the three parts, installed from this repository's rele
   first level, a. at the second and i. at the third, as on the reMarkable, while you edit and in reading view.
 - **Empty folders (Plugin):** empty folders inside the vault's reMarkable folder are removed, such as one left
   after deleting its last note by hand; LiveSync syncs notes, not folders, so the server can not see them.
+- **Archive icons (reMarkable menu):** the reMarkable's archive entry shows a cloud with an arrow, and **Archive on
+  the server** a server with an arrow, so the two read apart; each falls back to the reMarkable's own icon.
 
 ### Known issues
 

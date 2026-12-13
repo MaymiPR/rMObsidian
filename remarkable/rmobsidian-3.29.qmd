@@ -72,27 +72,56 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         xhr.send(JSON.stringify({ "id": id }));
                     }
 
-                    // the reMarkable's own archive icon, taken from its archive entry in this menu, so the
-                    // two archive entries look alike; a box with an arrow when it can not be found
+                    // The two archive entries get icons that say where things go: a cloud with an arrow for the
+                    // reMarkable's own "archive to cloud", a server with an arrow for this one. Each is drawn here
+                    // and used only once the reMarkable has drawn it (rmCloudIcon, rmServerIcon below); until then,
+                    // or if it can not, this entry shows the reMarkable's own archive icon and that entry keeps it.
                     property url archiveIcon: ""
+                    property var cloudEntry: null
                     Component.onCompleted: {
                         try {
                             var entries = parent.children;
                             for (var i = 0; i < entries.length; i++) {
                                 var entry = entries[i];
                                 if (entry === rmArchiveItem || entry.label === undefined || !entry.iconSource) continue;
-                                if (/archiv/i.test(String(entry.label))) { archiveIcon = entry.iconSource; break; }
+                                if (/archiv/i.test(String(entry.label))) { archiveIcon = entry.iconSource; cloudEntry = entry; break; }
                             }
+                            // the cloud may have been drawn before the entry was found
+                            if (cloudEntry && rmCloudIcon.status === Image.Ready) cloudEntry.iconSource = rmCloudIcon.source;
                         } catch (e) {}
                     }
 
                     Layout.fillWidth: true
                     visible: rmObsidianItem.selectedId() !== ""
                     label: status ? status : qsTr("Archive on the server")
-                    iconSource: String(archiveIcon) !== "" ? archiveIcon : "data:image/svg+xml;utf8," + encodeURIComponent(
-                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-                        '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>')
+                    iconSource: rmServerIcon.status === Image.Ready ? rmServerIcon.source : archiveIcon
                     onClicked: activate()
+                }
+
+                // the two icons, drawn once to see that the reMarkable can show them; never shown themselves
+                Image {
+                    id: rmServerIcon
+                    visible: false
+                    width: 0
+                    height: 0
+                    source: "data:image/svg+xml;utf8," + encodeURIComponent(
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+                        '<rect x="8" y="4" width="32" height="10" rx="2"/><rect x="8" y="18" width="32" height="10" rx="2"/>' +
+                        '<path d="M14 9h.01M14 23h.01"/><path d="M24 45V33M18.5 38.5 24 33l5.5 5.5"/></svg>')
+                }
+                Image {
+                    id: rmCloudIcon
+                    visible: false
+                    width: 0
+                    height: 0
+                    source: "data:image/svg+xml;utf8," + encodeURIComponent(
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+                        '<path d="M14 30h-1a8 8 0 0 1-1-15.94A12 12 0 0 1 35 12.5 8 8 0 0 1 36 30h-2"/>' +
+                        '<path d="M24 45V26M18.5 31.5 24 26l5.5 5.5"/></svg>')
+                    onStatusChanged: {
+                        if (status !== Image.Ready) return;
+                        try { if (rmArchiveItem.cloudEntry) rmArchiveItem.cloudEntry.iconSource = source; } catch (e) {}
+                    }
                 }
 
                 // a line that sets the Obsidian entry apart from the archive entries above it
