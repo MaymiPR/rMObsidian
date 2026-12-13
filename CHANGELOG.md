@@ -44,7 +44,8 @@ The first public release: the three parts, installed from this repository's rele
   server icons show.
 - **The menu file loads again (reMarkable):** a `//` in a pattern in `rmobsidian-3.29.qmd` was read by xovi's
   qmldiff as a comment, so the reMarkable dropped the whole file and every rMObsidian entry left the More menu.
-  `scripts/check_qmd.py` now reads the file as qmldiff does, in the check and in CI.
+  `scripts/check_qmd.py` now reads the file as qmldiff does (comments, and where a value ends), in the check and
+  in CI; the icon handlers are written with braces, which qmldiff needs.
 
 ### Known issues
 
