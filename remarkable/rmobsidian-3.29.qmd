@@ -17,8 +17,8 @@
 ;         property string token: "the RMOBSIDIAN_API_TOKEN of the server"
 ;     }
 ;
-; The icons of the two archive entries are optional files in the same folder, each under two names:
-; archive-cloud and archive-server, with and without ".svg" (remarkable/ in this repository has the .svg files).
+; The icons of the two archive entries are optional files in the same folder: archive-cloud.svg and
+; archive-server.svg (remarkable/ in this repository has them).
 ;
 ; Written after createDocumentFromPages and duplicateAnnotatedPages by Mitchell Scott
 ; (github.com/rmitchellscott/xovi-qmd-extensions, GPL-3.0-only).
@@ -76,16 +76,37 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     }
 
                     // The two archive entries get icons that say where things go: a cloud with an arrow for the
-                    // reMarkable's own "archive to cloud", a server with an arrow for this one (rmCloudIcon and
-                    // rmServerIcon below). Until they load, or without them, this entry shows the reMarkable's own
-                    // archive icon and that entry keeps it.
+                    // reMarkable's own "archive to cloud", a server with an arrow for this one. The menu's icons go
+                    // through the reMarkable's image provider (image://arkimageprovider/...), which knows only its
+                    // own icons, so each entry keeps an icon of the reMarkable's and the picture inside it is set to
+                    // the file beside config.qml (rmCloudIcon and rmServerIcon below). Without the files nothing
+                    // changes: this entry shows the reMarkable's archive icon.
                     property url archiveIcon: ""
                     property var cloudEntry: null
-                    // spelled as the reMarkable spells its own icons: with ".svg" when its archive icon has it, else
-                    // without, which is how its menu entries name them ("qrc:/ark/icons/notebook")
-                    function iconFor(name) {
-                        var base = "file:///home/root/.config/rmobsidian/" + name;
-                        return /\.svg$/.test(String(archiveIcon)) ? base + ".svg" : base;
+                    // sets the picture inside an entry's icon to one of the files; true when it was found
+                    function drawIn(entry, file) {
+                        var found = false;
+                        var walk = function (item, depth) {
+                            if (!item || found || depth > 6) return;
+                            if (String(item).indexOf("QQuickImage") === 0 && /^image:\/\/arkimageprovider\//.test(String(item.source))) {
+                                item.source = "file:///home/root/.config/rmobsidian/" + file + ".svg";
+                                found = true;
+                                return;
+                            }
+                            var kids = item.children || [];
+                            for (var c = 0; c < kids.length; c++) walk(kids[c], depth + 1);
+                        };
+                        walk(entry, 0);
+                        return found;
+                    }
+                    function drawIcons() {
+                        try {
+                            var server = rmServerIcon.status === Image.Ready && drawIn(rmArchiveItem, "archive-server");
+                            var cloud = rmCloudIcon.status === Image.Ready && cloudEntry !== null && drawIn(cloudEntry, "archive-cloud");
+                            console.log("rMObsidian: icons drawn: server " + server + ", cloud " + cloud);
+                        } catch (e) {
+                            console.log("rMObsidian: icons not drawn: " + e);
+                        }
                     }
                     Component.onCompleted: {
                         try {
@@ -95,50 +116,28 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                                 if (entry === rmArchiveItem || entry.label === undefined || !entry.iconSource) continue;
                                 if (/archiv/i.test(String(entry.label))) { archiveIcon = entry.iconSource; cloudEntry = entry; break; }
                             }
-                            // What the menu holds and how its archive entry draws its icon, in the journal
-                            // (journalctl -u xochitl | grep rMObsidian): the icons are set from this.
-                            for (var k = 0; k < entries.length; k++) {
-                                var e2 = entries[k];
-                                if (e2.label !== undefined) console.log("rMObsidian: menu entry \"" + e2.label + "\" icon \"" + e2.iconSource + "\" " + String(e2));
-                            }
-                            if (cloudEntry) {
-                                var walk = function (item, depth) {
-                                    if (!item || depth > 6) return;
-                                    var props = [];
-                                    var names = ["source", "icon", "iconSource", "iconName", "name", "color", "sourceSize", "width", "height", "visible"];
-                                    for (var n = 0; n < names.length; n++) {
-                                        try { if (item[names[n]] !== undefined) props.push(names[n] + "=" + String(item[names[n]])); } catch (e3) {}
-                                    }
-                                    console.log("rMObsidian: " + new Array(depth + 1).join("  ") + String(item) + " " + props.join(" "));
-                                    var kids = item.children || [];
-                                    for (var c = 0; c < kids.length; c++) walk(kids[c], depth + 1);
-                                };
-                                walk(cloudEntry, 0);
-                            } else {
-                                console.log("rMObsidian: no archive entry found in this menu");
-                            }
-                            // the cloud may have been drawn before the entry was found
-                            if (cloudEntry && rmCloudIcon.status === Image.Ready) cloudEntry.iconSource = iconFor("archive-cloud");
                         } catch (e) {}
+                        // once this entry has built its own icon from archiveIcon
+                        Qt.callLater(drawIcons);
                     }
 
                     Layout.fillWidth: true
                     visible: rmObsidianItem.selectedId() !== ""
                     label: status ? status : qsTr("Archive on the server")
-                    iconSource: rmServerIcon.status === Image.Ready ? iconFor("archive-server") : archiveIcon
+                    iconSource: archiveIcon
                     onClicked: activate()
                 }
 
-                // The two icons are files beside config.qml (archive-cloud and archive-server, each also as .svg;
-                // rmfakecloud's Switching page hands them over with config.qml). They are loaded here once, out of
-                // sight, and an entry takes its icon only when it loaded; otherwise both keep what they had.
+                // The two icons are files beside config.qml (archive-cloud.svg and archive-server.svg; rmfakecloud's
+                // Switching page hands them over with config.qml). Loaded here once, out of sight: an entry takes its
+                // icon only when it loaded.
                 Image {
                     id: rmServerIcon
                     visible: false
                     width: 0
                     height: 0
                     source: "file:///home/root/.config/rmobsidian/archive-server.svg"
-                    onStatusChanged: console.log("rMObsidian: server icon " + status)
+                    onStatusChanged: if (status === Image.Ready) Qt.callLater(rmArchiveItem.drawIcons)
                 }
                 Image {
                     id: rmCloudIcon
@@ -146,10 +145,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     width: 0
                     height: 0
                     source: "file:///home/root/.config/rmobsidian/archive-cloud.svg"
-                    onStatusChanged: {
-                        console.log("rMObsidian: cloud icon " + status);
-                        if (status === Image.Ready && rmArchiveItem.cloudEntry) rmArchiveItem.cloudEntry.iconSource = rmArchiveItem.iconFor("archive-cloud");
-                    }
+                    onStatusChanged: if (status === Image.Ready) Qt.callLater(rmArchiveItem.drawIcons)
                 }
 
                 // a line that sets the Obsidian entry apart from the archive entries above it

@@ -39,6 +39,9 @@ The first public release: the three parts, installed from this repository's rele
   the server** a server with an arrow, so the two read apart; each falls back to the reMarkable's own icon.
 - **Archive icons (reMarkable menu):** the icons are files beside `config.qml` (`archive-cloud` and `archive-server`,
   in `remarkable/`), since the menu does not draw an icon written into the menu file; without them nothing changes.
+- **Archive icons (reMarkable menu):** the menu's icons go through the reMarkable's own image provider, which knows
+  only its own icons; the picture inside each archive entry's icon is now set to the file instead, so the cloud and
+  server icons show.
 
 ### Known issues
 
