@@ -108,17 +108,36 @@ export default class RmObsidianPlugin extends Plugin {
 			name: "Turn this note back into a document on the reMarkable",
 			checkCallback: (checking) => this.switchCommand(checking, "pdf"),
 		});
+		this.addCommand({
+			id: "archive-on-server",
+			name: "Archive this note's reMarkable copy on the server",
+			checkCallback: (checking) => {
+				const file = this.app.workspace.getActiveFile();
+				if (!file || !this.archivable(file)) return false;
+				if (!checking) void this.archiveNote(file);
+				return true;
+			},
+		});
 		this.registerEvent(
 			this.app.workspace.on("file-menu", (menu: Menu, file: TAbstractFile) => {
 				if (!(file instanceof TFile)) return;
 				const mode = this.remarkableMode(file);
-				if (mode === null) return;
-				menu.addItem((item) =>
-					item
-						.setTitle(mode === "notebook" ? "Turn back into a document on the reMarkable" : "Edit on the reMarkable as a notebook")
-						.setIcon(ICON)
-						.onClick(() => void this.switchNote(file, mode === "notebook" ? "pdf" : "notebook")),
-				);
+				if (mode !== null) {
+					menu.addItem((item) =>
+						item
+							.setTitle(mode === "notebook" ? "Turn back into a document on the reMarkable" : "Edit on the reMarkable as a notebook")
+							.setIcon(ICON)
+							.onClick(() => void this.switchNote(file, mode === "notebook" ? "pdf" : "notebook")),
+					);
+				}
+				if (this.archivable(file)) {
+					menu.addItem((item) =>
+						item
+							.setTitle("Archive on the server")
+							.setIcon("archive")
+							.onClick(() => void this.archiveNote(file)),
+					);
+				}
 			}),
 		);
 
@@ -234,6 +253,23 @@ export default class RmObsidianPlugin extends Plugin {
 		if (!this.ready || file.extension !== "md" || file.path.startsWith("reMarkable/")) return null;
 		if (this.status?.asNotebook.includes(file.path)) return "notebook";
 		return isOn(this.settings.send, parentOf(file.path) ?? "") ? "pdf" : null;
+	}
+
+	/**
+	 * Can this note's reMarkable copy be archived: a sent note, or a note made from a notebook, when the server is
+	 * rmfakecloud (the rMObsidian Server has no archive). The server says so in Recent activity when it has no copy.
+	 */
+	archivable(file: TFile): boolean {
+		if (!this.ready || file.extension !== "md" || !this.status?.server.startsWith("rmfakecloud")) return false;
+		if (file.path.startsWith("reMarkable/")) {
+			return !file.path.startsWith("reMarkable/Trash/") && !file.path.startsWith("reMarkable/Ink/") && parentOf(file.path) !== "reMarkable";
+		}
+		return this.remarkableMode(file) !== null;
+	}
+
+	async archiveNote(file: TFile) {
+		await this.request({ type: "archive", target: file.path });
+		new Notice("Asked for. At the server's next pass the reMarkable copy goes to rmfakecloud's Archive, where Restore brings it back. The note stays here and no longer syncs.");
 	}
 
 	private switchCommand(checking: boolean, to: "notebook" | "pdf"): boolean {
@@ -640,7 +676,9 @@ class RmObsidianSettingTab extends PluginSettingTab {
 					title: item.name,
 					detail: asked
 						? "Asked for. It syncs again at the server's next pass."
-						: item.kind === "note"
+						: item.archived
+							? "Its document is in the server's Archive. The note is kept here; Sync again sends a new copy."
+							: item.kind === "note"
 							? "Its document was deleted on the reMarkable. The note is kept here."
 							: "Its notes were deleted in this vault. The notebook is kept on the reMarkable.",
 					action: asked ? undefined : { label: "Sync again", run: () => this.plugin.request({ type: "resume", kind: item.kind, target: item.target }) },

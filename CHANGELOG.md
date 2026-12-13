@@ -27,6 +27,11 @@ The first public release: the three parts, installed from this repository's rele
 - **Conflicts (Server, Plugin):** a note changed in both places is asked about or joined, as the setting says,
   including a page the reMarkable merged by itself while it was offline.
 - **Removing and deleting (Server, Plugin):** removals go to a trash on each side; a mass removal waits for approval.
+- **Archive on the server (Plugin, reMarkable menu):** with rmfakecloud as the server, a note's reMarkable copy can be
+  put in rmfakecloud's Archive: **Archive on the server** in a note's right-click menu or the command palette, and in
+  the reMarkable's **More** menu for any one held document. The note stays in the vault and no longer syncs.
+- **List numbers (Plugin):** with "Show list numbers as the reMarkable does", nested numbered lists show 1. at the
+  first level, a. at the second and i. at the third, as on the reMarkable, while you edit and in reading view.
 
 ### Known issues
 

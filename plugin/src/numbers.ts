@@ -4,7 +4,8 @@ import { editorInfoField } from "obsidian";
 import { ShownNumber, remarkableNumbers } from "./model";
 
 /**
- * An editor extension that shows list numbers the way the reMarkable counts them, in notes
+ * An editor extension that shows list numbers the way the reMarkable counts and writes them
+ * (1. at the first level, a. at the second, i. at the third), in notes
  * for which `applies` says yes.
  *
  * The typed number is not replaced: it stays in the line, shrunk to nothing, and the
@@ -48,7 +49,7 @@ export function remarkableNumbering(applies: (path: string) => boolean) {
 					const last = doc.lineAt(to).number;
 					for (let n = doc.lineAt(from).number; n <= last; n++) {
 						const number = this.numbers[n - 1];
-						if (!number || number.typed === number.remarkable) continue;
+						if (!number || String(number.typed) === number.label) continue;
 						const start = doc.line(n).from;
 						const from = start + number.from;
 						const to = start + number.to;
@@ -59,7 +60,7 @@ export function remarkableNumbering(applies: (path: string) => boolean) {
 							to,
 							Decoration.mark({
 								class: "rmobsidian-renumber",
-								attributes: { "data-remarkable": String(number.remarkable), style: `--rmobsidian-size: ${size}` },
+								attributes: { "data-remarkable": number.label, style: `--rmobsidian-size: ${size}` },
 							}),
 						);
 					}

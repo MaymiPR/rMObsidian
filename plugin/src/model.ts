@@ -15,7 +15,7 @@ export type Removal = "trash" | "permanent";
 /** Something the plugin asks the server to do once. The server reports the id as done. */
 export interface Request {
 	id: string;
-	type: "allow" | "resume" | "emptyTrash" | "switch";
+	type: "allow" | "resume" | "emptyTrash" | "switch" | "archive";
 	target?: string;
 	kind?: "note" | "notebook";
 	to?: "notebook" | "pdf";
@@ -43,6 +43,8 @@ export interface NotSynced {
 	kind: "note" | "notebook";
 	target: string;
 	name: string;
+	/** its copy was put in the server's archive (rmfakecloud) */
+	archived: boolean;
 }
 
 export interface Waiting {
@@ -167,7 +169,7 @@ export function parseSettings(text: string): SyncSettings | null {
 		for (const item of data.requests as unknown[]) {
 			if (!isRecord(item) || typeof item.id !== "string") continue;
 			const { type, target, kind, to } = item;
-			if (type !== "allow" && type !== "resume" && type !== "emptyTrash" && type !== "switch") continue;
+			if (type !== "allow" && type !== "resume" && type !== "emptyTrash" && type !== "switch" && type !== "archive") continue;
 			const request: Request = { id: item.id, type };
 			if (to === "notebook" || to === "pdf") request.to = to;
 			if (typeof target === "string") request.target = target;
@@ -365,6 +367,7 @@ function parseNotSynced(value: unknown): NotSynced[] {
 			kind: item.kind === "notebook" ? "notebook" : "note",
 			target: item.target,
 			name: typeof item.name === "string" ? item.name : item.target,
+			archived: item.archived === true,
 		});
 	}
 	return out;
@@ -420,6 +423,36 @@ export interface ShownNumber {
 	typed: number;
 	/** The number the reMarkable shows for this item. */
 	remarkable: number;
+	/** How deep the item is: 0, 1 or 2. */
+	level: number;
+	/** What the reMarkable writes for it: "3" at the first level, "c" at the second, "iii" at the third. */
+	label: string;
+}
+
+/** A number as the reMarkable writes it at a list level: 1, then a, then i. */
+export function listLabel(n: number, level: number): string {
+	const value = Math.max(1, Math.floor(n));
+	if (level % 3 === 0) return String(value);
+	if (level % 3 === 1) {
+		let rest = value;
+		let out = "";
+		while (rest > 0) {
+			rest -= 1;
+			out = String.fromCharCode(97 + (rest % 26)) + out;
+			rest = Math.floor(rest / 26);
+		}
+		return out;
+	}
+	const romans: [number, string][] = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+	let rest = Math.min(value, 3999);
+	let out = "";
+	for (const [size, letters] of romans) {
+		while (rest >= size) {
+			out += letters;
+			rest -= size;
+		}
+	}
+	return out;
 }
 
 /**
@@ -462,7 +495,7 @@ export function remarkableNumbers(lines: string[]): (ShownNumber | null)[] {
 			counters.set(level, next);
 			const from = (numbered[1] ?? "").length;
 			const digits = numbered[2] ?? "";
-			out.push({ from, to: from + digits.length, typed: Number(digits), remarkable: next });
+			out.push({ from, to: from + digits.length, typed: Number(digits), remarkable: next, level, label: listLabel(next, level) });
 			continue;
 		}
 		const bullet = /^([\t ]*)[-*+] /.exec(line);

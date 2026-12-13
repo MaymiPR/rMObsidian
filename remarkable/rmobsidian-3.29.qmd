@@ -1,7 +1,9 @@
-; rMObsidian: an entry under "More" in the bar that appears when you hold a document in
-; the list. It is shown for one selected document inside the reMarkable's "Obsidian" folder
-; and reads "Edit as notebook" on a PDF and "Back to PDF" on a notebook. Tapping it asks
-; the rMObsidian Server on your server for the swap, then leaves the hold bar.
+; rMObsidian: entries under "More" in the bar that appears when you hold a document in
+; the list. "Edit as notebook" on a PDF and "Back to PDF" on a notebook are shown for one
+; selected document inside the reMarkable's "Obsidian" folder, and ask the server for the
+; swap. "Archive on the server" is shown for any one selected document, when the server is
+; rmfakecloud: the document leaves the reMarkable and waits in rmfakecloud's Archive page,
+; where Restore brings it back. Each leaves the hold bar when the server agrees.
 ;
 ; For reMarkable software 3.29.1.0 only. Needs xovi with qt-resource-rebuilder.
 ; Install: copy this file to /home/root/xovi/exthome/qt-resource-rebuilder/ and restart xovi.
@@ -30,7 +32,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                 // a line that sets the entry apart from the reMarkable's own entries above it
                 ArkControls.FoldoutDivider {
                     Layout.fillWidth: true
-                    visible: rmObsidianItem.visible
+                    visible: rmObsidianItem.visible || rmArchiveItem.visible
                 }
 
                 ArkControls.FoldoutItem {
@@ -145,6 +147,54 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     label: status ? status : caption(selectedId())
                     // the icon shows what the document turns into; both are the reMarkable's own icons
                     iconSource: kind(selectedId()) === "notebook" ? "qrc:/ark/icons/file_pdf" : "qrc:/ark/icons/notebook"
+                    onClicked: activate()
+                }
+
+                // "Archive on the server": any one document, into rmfakecloud's Archive
+                ArkControls.FoldoutItem {
+                    id: rmArchiveItem
+
+                    property string status: ""
+                    property bool busy: false
+
+                    function activate() {
+                        var id = rmObsidianItem.selectedId();
+                        if (busy) return;
+                        if (!id) { status = qsTr("Select one document"); return; }
+                        if (!rmObsidianItem.loadSettings()) { status = qsTr("Check config.qml"); return; }
+                        busy = true;
+                        status = qsTr("Archiving...");
+                        var settings = rmObsidianItem.settings;
+                        var xhr = new XMLHttpRequest();
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                            busy = false;
+                            var answer = null;
+                            try { answer = JSON.parse(xhr.responseText); } catch (e) {}
+                            console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
+                            if (xhr.status === 200 && answer && answer.ok) {
+                                status = "";
+                                rmObsidianItem.tell(qsTr("Archived on the server"));
+                                try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
+                                return;
+                            }
+                            var said = answer && answer.error ? String(answer.error) : "";
+                            if (xhr.status === 0) status = qsTr("Cannot reach the server");
+                            else if (xhr.status === 401) status = qsTr("The server refused the token");
+                            else if (said.indexOf("folder") >= 0) status = qsTr("A folder cannot be archived");
+                            else if (said.indexOf("not seen") >= 0) status = qsTr("Let it sync, then try again");
+                            else if (xhr.status === 404 || xhr.status === 405) status = qsTr("The server cannot archive");
+                            else status = qsTr("Server error ") + xhr.status;
+                        };
+                        xhr.open("POST", settings.url + "/api/archive");
+                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
+                        xhr.setRequestHeader("Content-Type", "application/json");
+                        xhr.send(JSON.stringify({ "id": id }));
+                    }
+
+                    Layout.fillWidth: true
+                    visible: rmObsidianItem.selectedId() !== ""
+                    label: status ? status : qsTr("Archive on the server")
                     onClicked: activate()
                 }
             }
