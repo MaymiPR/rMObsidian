@@ -17,6 +17,9 @@
 ;         property string token: "the RMOBSIDIAN_API_TOKEN of the server"
 ;     }
 ;
+; The icons of the two archive entries are optional files in the same folder, each under two names:
+; archive-cloud and archive-server, with and without ".svg" (remarkable/ in this repository has the .svg files).
+;
 ; Written after createDocumentFromPages and duplicateAnnotatedPages by Mitchell Scott
 ; (github.com/rmitchellscott/xovi-qmd-extensions, GPL-3.0-only).
 ; SPDX-License-Identifier: GPL-3.0-only
@@ -73,11 +76,17 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     }
 
                     // The two archive entries get icons that say where things go: a cloud with an arrow for the
-                    // reMarkable's own "archive to cloud", a server with an arrow for this one. Each is drawn here
-                    // and used only once the reMarkable has drawn it (rmCloudIcon, rmServerIcon below); until then,
-                    // or if it can not, this entry shows the reMarkable's own archive icon and that entry keeps it.
+                    // reMarkable's own "archive to cloud", a server with an arrow for this one (rmCloudIcon and
+                    // rmServerIcon below). Until they load, or without them, this entry shows the reMarkable's own
+                    // archive icon and that entry keeps it.
                     property url archiveIcon: ""
                     property var cloudEntry: null
+                    // spelled as the reMarkable spells its own icons: with ".svg" when its archive icon has it, else
+                    // without, which is how its menu entries name them ("qrc:/ark/icons/notebook")
+                    function iconFor(name) {
+                        var base = "file:///home/root/.config/rmobsidian/" + name;
+                        return /\.svg$/.test(String(archiveIcon)) ? base + ".svg" : base;
+                    }
                     Component.onCompleted: {
                         try {
                             var entries = parent.children;
@@ -87,40 +96,37 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                                 if (/archiv/i.test(String(entry.label))) { archiveIcon = entry.iconSource; cloudEntry = entry; break; }
                             }
                             // the cloud may have been drawn before the entry was found
-                            if (cloudEntry && rmCloudIcon.status === Image.Ready) cloudEntry.iconSource = rmCloudIcon.source;
+                            if (cloudEntry && rmCloudIcon.status === Image.Ready) cloudEntry.iconSource = iconFor("archive-cloud");
                         } catch (e) {}
                     }
 
                     Layout.fillWidth: true
                     visible: rmObsidianItem.selectedId() !== ""
                     label: status ? status : qsTr("Archive on the server")
-                    iconSource: rmServerIcon.status === Image.Ready ? rmServerIcon.source : archiveIcon
+                    iconSource: rmServerIcon.status === Image.Ready ? iconFor("archive-server") : archiveIcon
                     onClicked: activate()
                 }
 
-                // the two icons, drawn once to see that the reMarkable can show them; never shown themselves
+                // The two icons are files beside config.qml (archive-cloud and archive-server, each also as .svg;
+                // rmfakecloud's Switching page hands them over with config.qml). They are loaded here once, out of
+                // sight, and an entry takes its icon only when it loaded; otherwise both keep what they had.
                 Image {
                     id: rmServerIcon
                     visible: false
                     width: 0
                     height: 0
-                    source: "data:image/svg+xml;utf8," + encodeURIComponent(
-                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-                        '<rect x="8" y="4" width="32" height="10" rx="2"/><rect x="8" y="18" width="32" height="10" rx="2"/>' +
-                        '<path d="M14 9h.01M14 23h.01"/><path d="M24 45V33M18.5 38.5 24 33l5.5 5.5"/></svg>')
+                    source: "file:///home/root/.config/rmobsidian/archive-server.svg"
+                    onStatusChanged: console.log("rMObsidian: server icon " + status)
                 }
                 Image {
                     id: rmCloudIcon
                     visible: false
                     width: 0
                     height: 0
-                    source: "data:image/svg+xml;utf8," + encodeURIComponent(
-                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-                        '<path d="M14 30h-1a8 8 0 0 1-1-15.94A12 12 0 0 1 35 12.5 8 8 0 0 1 36 30h-2"/>' +
-                        '<path d="M24 45V26M18.5 31.5 24 26l5.5 5.5"/></svg>')
+                    source: "file:///home/root/.config/rmobsidian/archive-cloud.svg"
                     onStatusChanged: {
-                        if (status !== Image.Ready) return;
-                        try { if (rmArchiveItem.cloudEntry) rmArchiveItem.cloudEntry.iconSource = source; } catch (e) {}
+                        console.log("rMObsidian: cloud icon " + status);
+                        if (status === Image.Ready && rmArchiveItem.cloudEntry) rmArchiveItem.cloudEntry.iconSource = rmArchiveItem.iconFor("archive-cloud");
                     }
                 }
 
