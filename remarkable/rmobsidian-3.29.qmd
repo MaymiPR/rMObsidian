@@ -29,10 +29,76 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
         TRAVERSE ColumnLayout
             LOCATE AFTER ALL
             INSERT {
-                // a line that sets the entry apart from the reMarkable's own entries above it
+                // "Archive on the server": any one document, into rmfakecloud's Archive. It comes first, right
+                // below the reMarkable's own archive entry, which is the last of its entries.
+                ArkControls.FoldoutItem {
+                    id: rmArchiveItem
+
+                    property string status: ""
+                    property bool busy: false
+
+                    function activate() {
+                        var id = rmObsidianItem.selectedId();
+                        if (busy) return;
+                        if (!id) { status = qsTr("Select one document"); return; }
+                        if (!rmObsidianItem.loadSettings()) { status = qsTr("Check config.qml"); return; }
+                        busy = true;
+                        status = qsTr("Archiving...");
+                        var settings = rmObsidianItem.settings;
+                        var xhr = new XMLHttpRequest();
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                            busy = false;
+                            var answer = null;
+                            try { answer = JSON.parse(xhr.responseText); } catch (e) {}
+                            console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
+                            if (xhr.status === 200 && answer && answer.ok) {
+                                status = "";
+                                rmObsidianItem.tell(qsTr("Archived on the server"));
+                                try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
+                                return;
+                            }
+                            var said = answer && answer.error ? String(answer.error) : "";
+                            if (xhr.status === 0) status = qsTr("Cannot reach the server");
+                            else if (xhr.status === 401) status = qsTr("The server refused the token");
+                            else if (said.indexOf("folder") >= 0) status = qsTr("A folder cannot be archived");
+                            else if (said.indexOf("not seen") >= 0) status = qsTr("Let it sync, then try again");
+                            else if (xhr.status === 404 || xhr.status === 405) status = qsTr("The server cannot archive");
+                            else status = qsTr("Server error ") + xhr.status;
+                        };
+                        xhr.open("POST", settings.url + "/api/archive");
+                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
+                        xhr.setRequestHeader("Content-Type", "application/json");
+                        xhr.send(JSON.stringify({ "id": id }));
+                    }
+
+                    // the reMarkable's own archive icon, taken from its archive entry in this menu, so the
+                    // two archive entries look alike; a box with an arrow when it can not be found
+                    property url archiveIcon: ""
+                    Component.onCompleted: {
+                        try {
+                            var entries = parent.children;
+                            for (var i = 0; i < entries.length; i++) {
+                                var entry = entries[i];
+                                if (entry === rmArchiveItem || entry.label === undefined || !entry.iconSource) continue;
+                                if (/archiv/i.test(String(entry.label))) { archiveIcon = entry.iconSource; break; }
+                            }
+                        } catch (e) {}
+                    }
+
+                    Layout.fillWidth: true
+                    visible: rmObsidianItem.selectedId() !== ""
+                    label: status ? status : qsTr("Archive on the server")
+                    iconSource: String(archiveIcon) !== "" ? archiveIcon : "data:image/svg+xml;utf8," + encodeURIComponent(
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+                        '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>')
+                    onClicked: activate()
+                }
+
+                // a line that sets the Obsidian entry apart from the archive entries above it
                 ArkControls.FoldoutDivider {
                     Layout.fillWidth: true
-                    visible: rmObsidianItem.visible || rmArchiveItem.visible
+                    visible: rmObsidianItem.visible
                 }
 
                 ArkControls.FoldoutItem {
@@ -147,54 +213,6 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     label: status ? status : caption(selectedId())
                     // the icon shows what the document turns into; both are the reMarkable's own icons
                     iconSource: kind(selectedId()) === "notebook" ? "qrc:/ark/icons/file_pdf" : "qrc:/ark/icons/notebook"
-                    onClicked: activate()
-                }
-
-                // "Archive on the server": any one document, into rmfakecloud's Archive
-                ArkControls.FoldoutItem {
-                    id: rmArchiveItem
-
-                    property string status: ""
-                    property bool busy: false
-
-                    function activate() {
-                        var id = rmObsidianItem.selectedId();
-                        if (busy) return;
-                        if (!id) { status = qsTr("Select one document"); return; }
-                        if (!rmObsidianItem.loadSettings()) { status = qsTr("Check config.qml"); return; }
-                        busy = true;
-                        status = qsTr("Archiving...");
-                        var settings = rmObsidianItem.settings;
-                        var xhr = new XMLHttpRequest();
-                        xhr.onreadystatechange = function () {
-                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
-                            busy = false;
-                            var answer = null;
-                            try { answer = JSON.parse(xhr.responseText); } catch (e) {}
-                            console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
-                            if (xhr.status === 200 && answer && answer.ok) {
-                                status = "";
-                                rmObsidianItem.tell(qsTr("Archived on the server"));
-                                try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
-                                return;
-                            }
-                            var said = answer && answer.error ? String(answer.error) : "";
-                            if (xhr.status === 0) status = qsTr("Cannot reach the server");
-                            else if (xhr.status === 401) status = qsTr("The server refused the token");
-                            else if (said.indexOf("folder") >= 0) status = qsTr("A folder cannot be archived");
-                            else if (said.indexOf("not seen") >= 0) status = qsTr("Let it sync, then try again");
-                            else if (xhr.status === 404 || xhr.status === 405) status = qsTr("The server cannot archive");
-                            else status = qsTr("Server error ") + xhr.status;
-                        };
-                        xhr.open("POST", settings.url + "/api/archive");
-                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
-                        xhr.setRequestHeader("Content-Type", "application/json");
-                        xhr.send(JSON.stringify({ "id": id }));
-                    }
-
-                    Layout.fillWidth: true
-                    visible: rmObsidianItem.selectedId() !== ""
-                    label: status ? status : qsTr("Archive on the server")
                     onClicked: activate()
                 }
             }

@@ -29,9 +29,12 @@ The first public release: the three parts, installed from this repository's rele
 - **Removing and deleting (Server, Plugin):** removals go to a trash on each side; a mass removal waits for approval.
 - **Archive on the server (Plugin, reMarkable menu):** with rmfakecloud as the server, a note's reMarkable copy can be
   put in rmfakecloud's Archive: **Archive on the server** in a note's right-click menu or the command palette, and in
-  the reMarkable's **More** menu for any one held document. The note stays in the vault and no longer syncs.
+  the reMarkable's **More** menu for any one held document, right below the reMarkable's own archive entry and with
+  its icon. The note stays in the vault and no longer syncs; restored from rmfakecloud's Archive, it syncs again.
 - **List numbers (Plugin):** with "Show list numbers as the reMarkable does", nested numbered lists show 1. at the
   first level, a. at the second and i. at the third, as on the reMarkable, while you edit and in reading view.
+- **Empty folders (Plugin):** empty folders inside the vault's reMarkable folder are removed, such as one left
+  after deleting its last note by hand; LiveSync syncs notes, not folders, so the server can not see them.
 
 ### Known issues
 
