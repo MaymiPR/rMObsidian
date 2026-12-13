@@ -49,6 +49,9 @@ jobs:
       - name: Repository checks
         run: python scripts/check_repo.py
 
+      - name: The reMarkable menu file as qmldiff reads it
+        run: python scripts/check_qmd.py remarkable/rmobsidian-3.29.qmd
+
       - name: Workflows (actionlint with shellcheck)
         run: |
           V=1.7.12
