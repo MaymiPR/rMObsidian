@@ -9,6 +9,7 @@ import {
 	SettingGroup,
 	TAbstractFile,
 	TFile,
+	TFolder,
 	addIcon,
 	debounce,
 	normalizePath,
@@ -147,6 +148,13 @@ export default class RmObsidianPlugin extends Plugin {
 		};
 		this.registerEvent(this.app.vault.on("modify", watch));
 		this.registerEvent(this.app.vault.on("create", watch));
+		// a note deleted by hand in the reMarkable folder can leave its folder behind, empty
+		const tidy = debounce(() => void this.tidyEmptyFolders(), 2000, true);
+		this.registerEvent(
+			this.app.vault.on("delete", (file) => {
+				if (file.path.startsWith(`${REMARKABLE_DIR}/`)) tidy();
+			}),
+		);
 		this.app.workspace.onLayoutReady(() => void this.reload());
 	}
 
@@ -181,6 +189,27 @@ export default class RmObsidianPlugin extends Plugin {
 		this.announce();
 		this.tab?.refresh();
 		this.app.workspace.updateOptions();            // open editors pick up a changed display setting
+		if (this.ready) await this.tidyEmptyFolders();
+	}
+
+	/**
+	 * Removes empty folders inside the reMarkable folder, which belongs to the server. LiveSync
+	 * syncs files, not folders: a folder emptied by hand (or emptied while LiveSync keeps empty
+	 * folders) stays on this device, and the server can not see it to take it away. Folders
+	 * elsewhere in the vault are yours and are left alone.
+	 */
+	async tidyEmptyFolders() {
+		const top = this.app.vault.getAbstractFileByPath(REMARKABLE_DIR);
+		if (!(top instanceof TFolder)) return;
+		const walk = async (folder: TFolder): Promise<boolean> => {
+			let empty = true;
+			for (const child of [...folder.children]) {
+				if (!(child instanceof TFolder) || !(await walk(child))) empty = false;
+			}
+			if (empty && folder !== top) await this.app.fileManager.trashFile(folder);
+			return empty;
+		};
+		await walk(top);
 	}
 
 	/** The status bar, and a notice when a new conflict turns up. */
@@ -394,6 +423,9 @@ export default class RmObsidianPlugin extends Plugin {
 		}
 	}
 }
+
+/** The vault folder the server keeps for the reMarkable's notebooks, its trash, ink and its own two files. */
+const REMARKABLE_DIR = "reMarkable";
 
 class RmObsidianSettingTab extends PluginSettingTab {
 	private open = false;

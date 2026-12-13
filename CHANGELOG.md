@@ -32,6 +32,8 @@ The first public release: the three parts, installed from this repository's rele
   the reMarkable's **More** menu for any one held document. The note stays in the vault and no longer syncs.
 - **List numbers (Plugin):** with "Show list numbers as the reMarkable does", nested numbered lists show 1. at the
   first level, a. at the second and i. at the third, as on the reMarkable, while you edit and in reading view.
+- **Empty folders (Plugin):** empty folders inside the vault's reMarkable folder are removed, such as one left
+  after deleting its last note by hand; LiveSync syncs notes, not folders, so the server can not see them.
 
 ### Known issues
 
