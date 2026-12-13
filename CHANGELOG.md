@@ -37,6 +37,8 @@ The first public release: the three parts, installed from this repository's rele
   after deleting its last note by hand; LiveSync syncs notes, not folders, so the server can not see them.
 - **Archive icons (reMarkable menu):** the reMarkable's archive entry shows a cloud with an arrow, and **Archive on
   the server** a server with an arrow, so the two read apart; each falls back to the reMarkable's own icon.
+- **Archive icons (reMarkable menu):** the icons are files beside `config.qml` (`archive-cloud` and `archive-server`,
+  in `remarkable/`), since the menu does not draw an icon written into the menu file; without them nothing changes.
 
 ### Known issues
 
