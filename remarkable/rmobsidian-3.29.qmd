@@ -235,6 +235,16 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         }
                     }
 
+                    // what the held document becomes: the server is asked for it by name, so a tap repeated before
+                    // the reMarkable has synced changes nothing more. "toggle" (the other one, as the server finds
+                    // it) only when the type cannot be read.
+                    function target(id) {
+                        var k = kind(id);
+                        if (k === "notebook") return "pdf";
+                        if (k === "pdf") return "notebook";
+                        return "toggle";
+                    }
+
                     function activate() {
                         var id = selectedId();
                         if (busy) return;
@@ -242,6 +252,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         if (!loadSettings()) { status = qsTr("Check config.qml"); return; }
                         busy = true;
                         status = qsTr("Switching...");
+                        var to = target(id);
                         var xhr = new XMLHttpRequest();
                         xhr.onreadystatechange = function () {
                             if (xhr.readyState !== XMLHttpRequest.DONE) return;
@@ -250,7 +261,11 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                             try { answer = JSON.parse(xhr.responseText); } catch (e) {}
                             console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
                             if (xhr.status === 200 && answer && answer.ok) {
-                                tell(answer.mode === "notebook" ? qsTr("Converting to notebook") : qsTr("Converting to PDF"));
+                                status = "";
+                                // "changed" is false when the server had switched it already: the new document
+                                // is on its way with the next sync
+                                if (answer.changed === false) tell(answer.mode === "notebook" ? qsTr("Already a notebook, syncing") : qsTr("Already a PDF, syncing"));
+                                else tell(answer.mode === "notebook" ? qsTr("Converting to notebook") : qsTr("Converting to PDF"));
                                 try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
                                 return;
                             }
@@ -262,7 +277,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         xhr.open("POST", settings.url + "/api/switch");
                         xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
                         xhr.setRequestHeader("Content-Type", "application/json");
-                        xhr.send(JSON.stringify({ "id": id, "to": "toggle" }));
+                        xhr.send(JSON.stringify({ "id": id, "to": to }));
                     }
 
                     Layout.fillWidth: true
