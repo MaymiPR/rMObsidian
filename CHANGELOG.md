@@ -42,6 +42,10 @@ The first public release: the three parts, installed from this repository's rele
 - **Archive icons (reMarkable menu):** the menu's icons go through the reMarkable's own image provider, which knows
   only its own icons; the picture inside each archive entry's icon is now set to the file instead, so the cloud and
   server icons show.
+- **One switch per tap (reMarkable menu):** **Edit as notebook** and **Back to PDF** ask the server for what the
+  document becomes, a notebook or a PDF, in place of "the other one". A tap repeated before the reMarkable has synced
+  changes nothing more, where each one made a new document before; the notice then reads "Already a notebook,
+  syncing" or "Already a PDF, syncing".
 - **The menu file loads again (reMarkable):** a `//` in a pattern in `rmobsidian-3.29.qmd` was read by xovi's
   qmldiff as a comment, so the reMarkable dropped the whole file and every rMObsidian entry left the More menu.
   `scripts/check_qmd.py` now reads the file as qmldiff does (comments, and where a value ends), in the check and
