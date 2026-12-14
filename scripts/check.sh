@@ -2,15 +2,12 @@
 # The local check: the steps of the Lint and CI workflows on this machine. It is the proof of a change while the
 # repository is private and no workflow runs (STANDARDS.md, CI and release standard, rule 7).
 #
-#   bash scripts/check.sh            every step a tool is present for
-#   bash scripts/check.sh --image    also builds the image and runs the server's tests inside it (needs Docker)
+#   bash scripts/check.sh
 #
 # Each step reads ok, skipped, incomplete or fail in the one CHECK line. A step whose tool is missing is incomplete,
 # never ok: the script installs nothing and downloads nothing. Exit 0 only when no step failed and none is incomplete.
 set -u
 cd "$(dirname "$0")/.." || exit 2
-IMAGE=0
-[ "${1:-}" = "--image" ] && IMAGE=1
 RESULT=""
 BAD=0
 LOG="$(mktemp)"
@@ -43,14 +40,6 @@ if have actionlint; then run workflows actionlint; else note workflows incomplet
 mapfile -t SHELL_SCRIPTS < <(git ls-files '*.sh')
 if have shellcheck; then run shell shellcheck --severity=warning "${SHELL_SCRIPTS[@]}"; else note shell incomplete; fi
 
-if have python3 && python3 -c 'import rmscene' >/dev/null 2>&1; then
-    if [ -d server/tests ]; then
-        run server-tests python3 -W ignore -m unittest discover -s server/tests
-    else note server-tests skipped; fi
-elif [ -d server/tests ]; then note server-tests incomplete
-else note server-tests skipped; fi
-if have python3; then run server-compile python3 -m compileall -q server; else note server-compile incomplete; fi
-
 if [ -f plugin/package.json ]; then
     if have npm && [ -d plugin/node_modules ]; then
         plugin_lint() { (cd plugin && npx --no-install eslint --max-warnings 0 .); }
@@ -66,16 +55,6 @@ if [ "${#APPS[@]}" -gt 0 ]; then
         for app in "${APPS[@]}"; do RCC="$RCC" run "remarkable-$(basename "$(dirname "$app")")" sh "$app"; done
     else note remarkable-app incomplete; fi
 fi
-
-if [ "$IMAGE" = 1 ]; then
-    if have docker; then
-        zero image docker build --pull -t check-local server
-        if [ -d server/tests ]; then
-            run image-tests docker run --rm -v "$PWD/server/tests:/app/tests:ro" --entrypoint python check-local \
-                -W ignore -m unittest discover -s /app/tests
-        fi
-    else note image incomplete; fi
-else note image skipped; fi
 
 echo "CHECK$RESULT"
 exit "$BAD"

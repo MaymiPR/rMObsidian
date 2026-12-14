@@ -13,7 +13,7 @@ body:
     id: part
     attributes:
       label: Part
-      options: [Server, reMarkable, Plugin, Not sure]
+      options: [reMarkable, Plugin, Server (rmfakecloud-rs), Not sure]
     validations:
       required: true
   - type: textarea

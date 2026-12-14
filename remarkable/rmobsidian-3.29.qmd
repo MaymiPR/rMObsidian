@@ -1,9 +1,10 @@
 ; rMObsidian: entries under "More" in the bar that appears when you hold a document in
 ; the list. "Edit as notebook" on a PDF and "Back to PDF" on a notebook are shown for one
 ; selected document inside the reMarkable's "Obsidian" folder, and ask the server for the
-; swap. "Archive on the server" is shown for any one selected document, when the server is
-; rmfakecloud: the document leaves the reMarkable and waits in rmfakecloud's Archive page,
-; where Restore brings it back. Each leaves the hold bar when the server agrees.
+; swap. "Archive on the server" is shown for any one selected document: it leaves the
+; reMarkable and waits on the server's Archive page, where Restore brings it back. Each
+; leaves the hold bar when the server agrees. The server is rmfakecloud-rs
+; (github.com/MaymiPR/rmfakecloud-rs) with an Obsidian vault connected.
 ;
 ; For reMarkable software 3.29.1.0 only. Needs xovi with qt-resource-rebuilder.
 ; Install: copy this file to /home/root/xovi/exthome/qt-resource-rebuilder/ and restart xovi.
@@ -13,9 +14,12 @@
 ;
 ;     import QtQuick 2.5
 ;     QtObject {
-;         property string url: "https://rmobsidian.example.com"
-;         property string token: "the RMOBSIDIAN_API_TOKEN of the server"
+;         property string url: "https://cloud.example.com/obsidian"
+;         property string token: "the token the server made"
 ;     }
+;
+; The server makes the file, with the token in it: Integrations, Obsidian, Switching on the
+; reMarkable in its web app.
 ;
 ; The icons of the two archive entries are optional files in the same folder: archive-cloud.svg and
 ; archive-server.svg (remarkable/ in this repository has them).
@@ -128,7 +132,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     onClicked: activate()
                 }
 
-                // The two icons are files beside config.qml (archive-cloud.svg and archive-server.svg; rmfakecloud's
+                // The two icons are files beside config.qml (archive-cloud.svg and archive-server.svg; the server's
                 // Switching page hands them over with config.qml). Loaded here once, out of sight: an entry takes its
                 // icon only when it loaded.
                 Image {
@@ -269,8 +273,11 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                                 try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
                                 return;
                             }
+                            var said = answer && answer.error ? String(answer.error) : "";
                             if (xhr.status === 0) status = qsTr("Cannot reach the server");
                             else if (xhr.status === 401) status = qsTr("The server refused the token");
+                            else if (said.indexOf("not seen") >= 0 || said.indexOf("does not have") >= 0) status = qsTr("Let it sync, then try again");
+                            else if (said.indexOf("paused") >= 0) status = qsTr("Syncing is paused");
                             else if (xhr.status === 404) status = qsTr("Not a note sent from Obsidian");
                             else status = qsTr("Server error ") + xhr.status;
                         };
