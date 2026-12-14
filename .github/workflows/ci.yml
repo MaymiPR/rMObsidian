@@ -1,10 +1,10 @@
-# CI: builds the image and runs the server's tests inside it; lints (zero warnings) and builds the plugin.
+# CI: lints (zero warnings) and builds the plugin.
 # Trigger: push to main and pull requests, unless only documents or docs/ changed (on a
-# pull request the jobs then skip themselves, so they can be required checks); and by hand.
-# Runner: ubuntu-24.04, a job per part.
-# Does not: lint the documents and workflows (lint.yml does), push an image or publish anything (release.yml does),
-# or reach a reMarkable or a cloud: the tests run against the pretend reMarkable in server/tests. A private repository keeps
-# this workflow disabled and runs scripts/check.sh instead.
+# pull request the job then skips itself, so it can be a required check); and by hand.
+# Runner: ubuntu-24.04.
+# Does not: lint the documents, the workflows or the reMarkable menu file (lint.yml does), publish anything
+# (release.yml does), or reach a reMarkable or a server: the server is rmfakecloud-rs, which has its own tests. A
+# private repository keeps this workflow disabled and runs scripts/check.sh instead.
 name: CI
 
 on:
@@ -36,7 +36,7 @@ jobs:
     outputs:
       code: ${{ steps.files.outputs.code }}
     steps:
-      # A pull request that changes only documents skips the jobs below; a skipped job passes a required check.
+      # A pull request that changes only documents skips the job below; a skipped job passes a required check.
       - name: List the changed files
         id: files
         env:
@@ -51,28 +51,6 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "code=$code"
-
-  server:
-    name: Server (image, tests)
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build the image
-        run: |
-          set -o pipefail
-          docker build --pull -t "rmobsidian:ci" server 2>&1 | tee build.log
-          if grep -Eiq '(^|[^a-z])warning([^a-z]|$)' build.log; then echo "::error::the image build printed a warning"; exit 1; fi
-
-      - name: The server's tests, inside the image
-        run: >
-          docker run --rm -v "$PWD/server/tests:/app/tests:ro" --entrypoint python "rmobsidian:ci"
-          -W error::SyntaxWarning -m unittest discover -s /app/tests
 
   plugin:
     name: Plugin (lint, build)

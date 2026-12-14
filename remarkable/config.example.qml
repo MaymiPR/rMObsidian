@@ -1,10 +1,12 @@
-// Settings for the rMObsidian switch on the reMarkable. Lives at
+// Settings for the rMObsidian entries in the reMarkable's More menu. Lives at
 //   /home/root/.config/rmobsidian/config.qml
-// url:   the rMObsidian Server's address, without a slash at the end
-// token: RMOBSIDIAN_API_TOKEN from the server's .env on the server
+// The server makes this file with the token in it: in rmfakecloud-rs's web app, Integrations, Obsidian,
+// Switching on the reMarkable, Download config.qml. By hand:
+// url:   the server's address followed by /obsidian, without a slash at the end
+// token: the token that page made; only the newest one works
 import QtQuick 2.5
 
 QtObject {
-    property string url: "https://rmobsidian.example.com"
+    property string url: "https://cloud.example.com/obsidian"
     property string token: "paste-the-token-here"
 }

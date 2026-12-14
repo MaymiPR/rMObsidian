@@ -19,19 +19,19 @@ IDENTITY = ['-c', 'user.name=Maymi', '-c', 'user.email=159730528+MaymiPR@users.n
 # group is the version.
 PROJECT_ID = 'rmobsidian'
 VERSION_FILES = [
-    ('server/rmobsidian_server.py', r'^VERSION = "([^"]+)"'),
     ('plugin/manifest.json', 'json'),
     ('plugin/package.json', 'json'),
     ('plugin/package-lock.json', 'json'),
 ]
 RELEASE_FOOTER = """
-**Holds:** the image `ghcr.io/maymipr/rmobsidian:{version}` (amd64 and arm64), the plugin (`main.js`,
-`manifest.json`, `styles.css`) and the reMarkable file `rmobsidian-3.29.qmd`, written for reMarkable software 3.29.
+**Holds:** the plugin (`main.js`, `manifest.json`, `styles.css`), the reMarkable file `rmobsidian-3.29.qmd`, written
+for reMarkable software 3.29, and its two icons. The server is
+[rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which has releases of its own.
 
 **Tested on** the reMarkable Paper Pro Move only.
 
 **Install:** follow [docs/INSTALL.md](https://github.com/MaymiPR/rMObsidian/blob/{version}/docs/INSTALL.md). Every
-file is listed in `SHA256SUMS.txt`; `VERSIONS.txt` lists what the image was built from.
+file is listed in `SHA256SUMS.txt`.
 """
 # Project block end
 

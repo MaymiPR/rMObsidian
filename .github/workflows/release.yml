@@ -1,14 +1,13 @@
-# Build and release: builds every part of rMObsidian and, from a pushed version tag, publishes them: the image
-# ghcr.io/maymipr/rmobsidian for amd64 and arm64 (tagged with the version, and latest unless the tag is a candidate),
-# the plugin's three files, the reMarkable file, SHA256SUMS.txt, VERSIONS.txt (what the image was built from),
-# build provenance attestations and the notes (the version's CHANGELOG section).
+# Build and release: builds the parts of rMObsidian and, from a pushed version tag, publishes them: the plugin's
+# three files, the reMarkable file and its two icons, SHA256SUMS.txt, build provenance attestations and the notes
+# (the version's CHANGELOG section).
 # Trigger: a pushed tag that is a bare version (1.2.0, 1.2.0-rc.1), and by hand. By hand with a version typed in, it
 # publishes that version from the branch it runs on and creates the tag; by hand with the field left empty, it
-# builds and keeps the files as artifacts, and pushes and publishes nothing.
-# Runners: ubuntu-24.04; ubuntu-24.04-arm for the arm64 image, so neither image is built under emulation.
-# Does not: publish from a tag that differs from the version in every part (a candidate tag adds -rc.N to it), move latest for a candidate, cancel a
-# running release, or use a secret other than the run's own token. Docker is driven by its command line: no
-# GitHub-owned action exists for it (STANDARDS.md, CI and release standard, rule 2).
+# builds and keeps the files as artifacts, and publishes nothing.
+# Runner: ubuntu-24.04.
+# Does not: publish from a tag that differs from the version in every part (a candidate tag adds -rc.N to it), build
+# or push an image (the server is rmfakecloud-rs, released from its own repository), cancel a running release, or use
+# a secret other than the run's own token.
 name: Build and release
 
 on:
@@ -32,9 +31,6 @@ permissions:
 defaults:
   run:
     shell: bash
-
-env:
-  IMAGE: ghcr.io/maymipr/rmobsidian
 
 jobs:
   version:
@@ -62,7 +58,7 @@ jobs:
           asked=""
           if [ "$GITHUB_REF_TYPE" = tag ]; then asked="$GITHUB_REF_NAME"; elif [ -n "${TYPED:-}" ]; then asked="$TYPED"; fi
           if [ -n "$asked" ]; then
-            if ! printf '%s' "$asked" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then echo "::error::not a version: $asked"; exit 1; fi
+            if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' <<< "$asked"; then echo "::error::not a version: $asked"; exit 1; fi
             # A candidate (1.2.0-rc.1) is a build of the version the parts hold (1.2.0), published under its own name.
             if [ "${asked%%-rc.*}" != "$versions" ]; then echo "::error::asked for $asked, but the parts say $versions"; exit 1; fi
             publish=true
@@ -70,94 +66,6 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
-
-  image:
-    name: Image (${{ matrix.arch }})
-    needs: version
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      packages: write
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      ARCH: ${{ matrix.arch }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build the image
-        run: |
-          set -o pipefail
-          docker build --pull \
-            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
-            --label "org.opencontainers.image.version=$VERSION" \
-            --label "org.opencontainers.image.licenses=AGPL-3.0-only" \
-            -t "$IMAGE:$VERSION-$ARCH" server 2>&1 | tee build.log
-          if grep -Eiq '(^|[^a-z])warning([^a-z]|$)' build.log; then echo "::error::the image build printed a warning"; exit 1; fi
-      - name: The server's tests, inside the image
-        run: >
-          docker run --rm -v "$PWD/server/tests:/app/tests:ro" --entrypoint python "$IMAGE:$VERSION-$ARCH"
-          -W error::SyntaxWarning -m unittest discover -s /app/tests
-
-      - name: What the image was built from
-        if: matrix.arch == 'amd64'
-        run: |
-          {
-            echo "rMObsidian $VERSION: what the image holds (amd64; the arm64 image is built in the same run)"
-            echo
-            echo "rmapi (github.com/ddvk/rmapi, master): $(git ls-remote https://github.com/ddvk/rmapi.git refs/heads/master | cut -f1)"
-            docker run --rm --entrypoint python "$IMAGE:$VERSION-$ARCH" --version
-            docker run --rm --entrypoint cat "$IMAGE:$VERSION-$ARCH" /etc/os-release | grep PRETTY_NAME
-            echo
-            docker run --rm --entrypoint python "$IMAGE:$VERSION-$ARCH" -m pip freeze
-          } > VERSIONS.txt
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
-        if: matrix.arch == 'amd64'
-        with:
-          name: versions
-          path: VERSIONS.txt
-          if-no-files-found: error
-
-      - name: Push the image
-        if: needs.version.outputs.publish == 'true'
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:$VERSION-$ARCH"
-
-  manifest:
-    name: Image (one name for both)
-    needs: [version, image]
-    if: needs.version.outputs.publish == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-    steps:
-      - name: Join the two images under the version, and under latest for a final release
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          tags=(-t "$IMAGE:$VERSION")
-          case "$VERSION" in *-*) ;; *) tags+=(-t "$IMAGE:latest") ;; esac
-          docker buildx imagetools create "${tags[@]}" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
-          docker buildx imagetools inspect "$IMAGE:$VERSION"
 
   plugin:
     name: Plugin
@@ -217,7 +125,7 @@ jobs:
 
   release:
     name: Publish the release
-    needs: [version, manifest, plugin, remarkable]
+    needs: [version, plugin, remarkable]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

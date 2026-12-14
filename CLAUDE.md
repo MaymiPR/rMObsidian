@@ -1,8 +1,9 @@
 # CLAUDE.md: instructions for working in rMObsidian
 
-rMObsidian connects a reMarkable to an Obsidian vault through a server the owner runs (AGPL-3.0). Three
-parts: the server (a Docker image, Python), the reMarkable part (one `.qmd` file for the reMarkable's interface) and the
-plugin (TypeScript, Obsidian). Read this page first, then [CONTRIBUTING.md](CONTRIBUTING.md) (how to build, test,
+rMObsidian connects a reMarkable to an Obsidian vault through a server the owner runs (AGPL-3.0). The server is
+rmfakecloud-rs (its own repository, Rust), which does the syncing itself. This repository holds the two parts that
+run elsewhere: the reMarkable part (one `.qmd` file for the reMarkable's interface) and the plugin (TypeScript,
+Obsidian). Read this page first, then [CONTRIBUTING.md](CONTRIBUTING.md) (how to build, test,
 change and release) and [STANDARDS.md](STANDARDS.md) (the rules in full).
 
 ## The check
@@ -11,10 +12,9 @@ One command proves a change locally, before CI runs the same checks on the pull 
 
 ```text
 bash scripts/check.sh
-bash scripts/check.sh --image      (also builds the image and runs the tests inside it)
 ```
 
-It runs the repository checks and the lint tools, the server's tests, and the plugin's lint and build, prints one
+It runs the repository checks, the check of the reMarkable file and the lint tools, and the plugin's lint and build, prints one
 `CHECK` line and exits 0 only when no step failed and none is incomplete. Run it before every commit that is handed
 over, every push and every pull request. It never installs a tool and never downloads a dependency.
 
@@ -22,10 +22,8 @@ over, every push and every pull request. It never installs a tool and never down
 
 | Path | Holds |
 |---|---|
-| `server/` | the server: `rmobsidian_server.py` and its modules, `tests/` with the pretend reMarkable |
-| `remarkable/` | `rmobsidian-<software>.qmd`, the entry under More, and the example of its settings file |
+| `remarkable/` | `rmobsidian-<software>.qmd`, the entries under More, the example of its settings file and its two icons |
 | `plugin/` | the Obsidian plugin's sources; `main.js` is built and never tracked |
-| `deploy/` | examples of what a user copies to run the server |
 | `docs/` | `INSTALL.md`, `BUILDING.md`, branding, screenshots |
 | `scripts/` | the check, the version and the release-notes scripts |
 
@@ -36,12 +34,14 @@ over, every push and every pull request. It never installs a tool and never down
 - A commit has one imperative subject line of at most 72 characters and an optional body with what and why; no
   quotations, attributions, absolute paths or session names. Commits carry the no-reply identity that
   `scripts/bump_version.py` states.
-- A change to what the server does with a note or a page has a test in `server/tests/`. A change to what a user
-  sees, or to what is removed, runs on a device before it is merged; a test against the pretend reMarkable does not
-  prove what a reMarkable does.
-- When a device behaves differently from the model, make the server log what it sees before changing what it does.
-- A new rule says what it does with state written before it existed.
-- The server changes only what it made and removes into a trash before it deletes.
+- A change to what happens to a note or a page belongs in rmfakecloud-rs, with a test there. A change here to what a
+  user sees runs on a device before it is merged: the check proves the files are well formed, not what a reMarkable
+  or Obsidian does with them.
+- The `.qmd` file follows what `scripts/check_qmd.py` enforces: no `//` outside a quoted string in code, braces
+  around every handler that is a statement, and menu icons of our own read from
+  `file:///home/root/.config/rmobsidian/archive-*.svg`.
+- The reMarkable part keeps working with the server as it is installed: a request the server does not know yet has
+  a fallback, and an answer field it does not send yet is optional.
 - Messages a user reads say "server", never the machine it runs on.
 - Versions are written by `scripts/bump_version.py`, never by hand. Documents follow the style of STANDARDS.md:
   the reference voice, no logs or dated notes, no em or en dashes; every command in a document is checked against

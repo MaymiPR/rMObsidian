@@ -484,7 +484,7 @@ class RmObsidianSettingTab extends PluginSettingTab {
 			words.createDiv({ cls: "rmobsidian-status-title", text: "Waiting for the server" });
 			words.createDiv({
 				cls: "rmobsidian-status-line",
-				text: "No report has arrived in this vault yet. rMObsidian Server 0.9 or newer writes one within a few minutes, and LiveSync has to be running on this device to bring it here.",
+				text: "No report has arrived in this vault yet. The server (rmfakecloud-rs with this vault connected) writes one within a few minutes, and LiveSync has to be running on this device to bring it here.",
 			});
 			return;
 		}

@@ -9,10 +9,20 @@ each only when it has content, with bullets `- **Topic:** what changed, naming t
 
 ### Highlights
 
-The first public release: the three parts, installed from this repository's releases.
+The first public release: the reMarkable part and the plugin, installed from this repository's releases. The server
+is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the vault itself.
 
 ### New
 
+- **The server is rmfakecloud-rs (Server):** the rMObsidian Server, a Docker image that ran beside the cloud
+  replacement, is retired and its code is no longer in this repository. rmfakecloud-rs does all of its work itself:
+  connect the vault under **Integrations** in its web app, which also makes `config.qml` for the reMarkable. The
+  entries below marked Server describe what it does. To move, stop the rMObsidian Server and bring its `state.json`
+  over once, as [docs/INSTALL.md](docs/INSTALL.md) describes; the image `ghcr.io/maymipr/rmobsidian` gets no new
+  versions.
+- **Clearer answers (reMarkable menu):** **Edit as notebook** and **Back to PDF** say "Let it sync, then try again"
+  when the server has not seen the document yet and "Syncing is paused" while everything is paused, where both read
+  "Not a note sent from Obsidian" before.
 - **Notebooks in the vault (Server):** notebooks in chosen reMarkable folders become notes, with typed text as Markdown
   and each page as an image.
 - **Text back to the reMarkable (Server):** editing a page note's text changes the typed text on that reMarkable page.

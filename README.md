@@ -6,9 +6,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MaymiPR/rMObsidian/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MaymiPR/rMObsidian?color=5B45C9&label=release"></a>
+  <a href="https://github.com/MaymiPR/rMObsidian/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/MaymiPR/rMObsidian?color=5B45C9&label=release"></a>
   <a href="https://github.com/MaymiPR/rMObsidian/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MaymiPR/rMObsidian/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Parts: Server, reMarkable, Plugin" src="https://img.shields.io/badge/parts-Server%20%7C%20Remarkable%20%7C%20Plugin-241d4d">
+  <img alt="Parts: reMarkable, Plugin" src="https://img.shields.io/badge/parts-Remarkable%20%7C%20Plugin-241d4d">
   <img alt="reMarkable software: 3.29" src="https://img.shields.io/badge/reMarkable%20software-3.29-241d4d">
   <img alt="Tested on: Paper Pro Move" src="https://img.shields.io/badge/tested%20on-Paper%20Pro%20Move-241d4d">
   <a href="LICENSE"><img alt="License: AGPL v3" src="https://img.shields.io/badge/license-AGPL--3.0-5B45C9"></a>
@@ -18,7 +18,9 @@
 # rMObsidian
 
 Connects a reMarkable to an Obsidian vault, on a server you run yourself. Notebooks become notes, notes
-become documents to write on, and text edited on either side reaches the other.
+become documents to write on, and text edited on either side reaches the other. The server is
+[rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), the cloud replacement the reMarkable syncs with: it
+does the syncing itself. This repository holds the two parts that run elsewhere, on the reMarkable and in Obsidian.
 
 **Tested on the reMarkable Paper Pro Move only.** rMObsidian has not been run on any other model.
 
@@ -28,14 +30,14 @@ become documents to write on, and text edited on either side reaches the other.
 
 | Part | What it is |
 |---|---|
-| **[rMObsidian Server](server)** | A Docker image that keeps a vault and a reMarkable's documents in step. Runs on any machine that is always on, for example a Raspberry Pi |
-| **[rMObsidian reMarkable](remarkable)** | An entry under **More** in the reMarkable's file list that turns a sent note into a notebook you can type in, and back |
-| **[rMObsidian Plugin](plugin)** | The settings screen in Obsidian: what syncs, status, conflicts side by side, removal rules and the trash |
+| **[The server](https://github.com/MaymiPR/rmfakecloud-rs)** | rmfakecloud-rs keeps the vault and the reMarkable's documents in step. Connect the vault under **Integrations** in its web app; [its Obsidian guide](https://github.com/MaymiPR/rmfakecloud-rs/blob/main/docs/usage/obsidian.md) describes everything it does |
+| **[rMObsidian reMarkable](remarkable)** | Entries under **More** in the reMarkable's file list: turn a sent note into a notebook you can type in, and back, and put a document into the server's archive |
+| **[rMObsidian Plugin](plugin)** | The settings screen in Obsidian: what syncs, status, conflicts side by side, removal rules and the trash. Optional: the server's web app has the same settings |
 
 > rMObsidian is an independent project. It is not affiliated with, endorsed by or sponsored by reMarkable AS or by
 > Dynalist Inc., the makers of Obsidian. Their names are theirs and only say what the project connects. It does not
-> use reMarkable's cloud: the reMarkable talks to [rmfakecloud](https://github.com/ddvk/rmfakecloud), a replacement you
-> host yourself, and changing a reMarkable this way is at your own risk.
+> use reMarkable's cloud: the reMarkable talks to [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), a
+> replacement you host yourself, and changing a reMarkable this way is at your own risk.
 
 ## How it was built
 
@@ -56,40 +58,44 @@ the maintainer's own devices before it is published; the [compatibility table](#
   choose: be asked every time with both versions side by side, or have edits in different places joined.
 - **Nothing is deleted behind your back.** Removals go to a trash on each side, a mass removal waits for your
   approval, and handwriting is always kept.
-- **No account, no outside service.** The server talks only to your own cloud replacement and your own vault. The
-  plugin makes no network connection at all.
+- **No account, no outside service.** The server reads and writes only your own vault. The plugin makes no network
+  connection at all.
 
 ## Quick start
 
-rMObsidian needs a reMarkable in developer mode that syncs with [rmfakecloud](https://github.com/ddvk/rmfakecloud), and
-a vault synced with [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync).
-[docs/INSTALL.md](docs/INSTALL.md) has every step with its check; in short:
+rMObsidian needs a reMarkable in developer mode that syncs with
+[rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), and a vault synced with
+[Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync). [docs/INSTALL.md](docs/INSTALL.md) has every
+step with its check; in short:
 
-1. **Server.** Copy [`deploy/compose.example.yml`](deploy/compose.example.yml) and
-   [`deploy/env.example`](deploy/env.example) to the machine that runs it, fill in the address of your cloud
-   replacement, and start it: `docker compose up -d`. The image is `ghcr.io/maymipr/rmobsidian`.
-2. **Plugin.** Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) in Obsidian, add
-   `MaymiPR/rMObsidian` as a beta plugin and enable it. Choose the folders to sync on its settings screen.
-3. **reMarkable.** Download `rmobsidian-3.29.qmd` from the
-   [latest release](https://github.com/MaymiPR/rMObsidian/releases/latest), put it into
-   `/home/root/xovi/exthome/qt-resource-rebuilder/` on the reMarkable, and restart the mods.
+1. **Server.** In rmfakecloud-rs's web app, **Integrations**, **Add integration**, **Obsidian vault**: paste
+   LiveSync's setup URI. Then choose the folders to sync on the Obsidian page that opens.
+2. **reMarkable.** On that page, **Switching on the reMarkable** hands over `config.qml` and the commands that put
+   it on the reMarkable together with `rmobsidian-3.29.qmd` from this repository's
+   [releases](https://github.com/MaymiPR/rMObsidian/releases). Restart the mods.
+3. **Plugin (optional).** Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) in Obsidian, add
+   `MaymiPR/rMObsidian` as a beta plugin and enable it. It shows the same settings inside Obsidian.
 
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`, and its files carry GitHub build provenance attestations
 (`gh attestation verify <file> --repo MaymiPR/rMObsidian`), so a download can be checked.
 
 ## Usage
 
-- **Choose what syncs:** Settings, rMObsidian in Obsidian. Two folder pickers: vault folders sent to the reMarkable,
-  reMarkable folders brought into the vault. A folder takes its parent's choice unless it has its own.
+- **Choose what syncs:** the Obsidian page of the server's web app, or Settings, rMObsidian in Obsidian. Two folder
+  pickers: vault folders sent to the reMarkable, reMarkable folders brought into the vault. A folder takes its
+  parent's choice unless it has its own.
 - **Write on a note:** open it on the reMarkable under `Obsidian/` and write. The ink comes back as
   `<note> (ink).md`.
 - **Type in a note on the reMarkable:** hold the document in the file list, **More**, **Edit as notebook**.
   **Back to PDF** is in the same place. In Obsidian, the same switch is in the note's menu and the command palette.
+  Each entry asks for what the document becomes, so a second tap changes nothing more.
 
   <img src="docs/screenshots/remarkable-more.png" alt="The More menu on the reMarkable, with Edit as notebook below a divider" width="420">
 
 - **Settle a conflict:** the notice in Obsidian opens both versions side by side. Keep the reMarkable's, the vault's, or
   both.
+- **Put a document away:** **More**, **Archive on the server**. It leaves the reMarkable and waits in the server's
+  Archive, where **Restore** brings it back.
 - **Bring something back:** the reMarkable's own trash on the reMarkable; **Trash in this vault** on the plugin's screen.
 
 ## Compatibility
@@ -97,17 +103,18 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt`, and its files carry Gi
 A combination is listed once it has run on a device. The Paper Pro Move is the only model it has run on; on another model, expect to find out
 yourself what works.
 
-| reMarkable | reMarkable software | Server on | Obsidian |
+| reMarkable | reMarkable software | Server | Obsidian |
 |---|---|---|---|
-| reMarkable Paper Pro Move | 3.29.1.0 | Raspberry Pi 5 (arm64), Docker | 1.6.6 or later, desktop |
+| reMarkable Paper Pro Move | 3.29.1.0 | rmfakecloud-rs on a Raspberry Pi 5 (arm64), Docker | 1.6.6 or later, desktop |
 
-The server and the plugin do not depend on the reMarkable's model. The reMarkable part is written for one software version
-and named after it; on another version it may do nothing.
+The plugin does not depend on the reMarkable's model. The reMarkable part is written for one software version and
+named after it; on another version it may do nothing.
 
 ## Building from source
 
-Docker for the server, Node 22 for the plugin; the reMarkable part is one text file. The commands are in the
-[build guide](docs/BUILDING.md).
+Node 22 for the plugin; the reMarkable part is one text file. The commands are in the
+[build guide](docs/BUILDING.md). The server is built from
+[its own repository](https://github.com/MaymiPR/rmfakecloud-rs).
 
 ## Contributing
 
@@ -117,16 +124,14 @@ local check and the release steps. Changes per version are in [CHANGELOG.md](CHA
 
 ## Security
 
-The server holds a login to your cloud replacement and writes to your vault. A way to make it reach or change what
-it should not is a security bug. Please report it privately, as described in [SECURITY.md](SECURITY.md), not in a
-public issue.
+The reMarkable part holds a token for the server, and the plugin writes a settings file the server follows. A way to
+make either reach or change what it should not is a security bug. Please report it privately, as described in
+[SECURITY.md](SECURITY.md), not in a public issue.
 
 ## License
 
-rMObsidian is open source under the [GNU Affero General Public License v3](LICENSE). The server's image builds
-[rmapi](https://github.com/ddvk/rmapi) (AGPL-3.0) and uses [rmc](https://github.com/ricklupton/rmc) and
-[rmscene](https://github.com/ricklupton/rmscene) (MIT), [WeasyPrint](https://weasyprint.org) (BSD-3-Clause) and the
-Noto Sans and EB Garamond fonts (SIL Open Font License 1.1). `remarkable/rmobsidian-3.29.qmd` is GPL-3.0-only, written
+rMObsidian is open source under the [GNU Affero General Public License v3](LICENSE).
+`remarkable/rmobsidian-3.29.qmd` is GPL-3.0-only, written
 after patches by Mitchell Scott ([xovi-qmd-extensions](https://github.com/rmitchellscott/xovi-qmd-extensions)).
 [`.provenance`](.provenance) names every file that has an origin outside this repository.
 

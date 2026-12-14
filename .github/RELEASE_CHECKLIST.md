@@ -4,20 +4,21 @@ STANDARDS.md.
 
 ## Before the version bump
 
-- [ ] The local check passes with zero warnings, with the image: `bash scripts/check.sh --image`; on a public
+- [ ] The local check passes with zero warnings: `bash scripts/check.sh`; on a public
   repository Lint and CI are green on `main` (`gh run list --branch main --limit 5`).
-- [ ] Every part of this version has run on a device, installed by the steps of `docs/INSTALL.md`: the server from
-  its image, the plugin, the reMarkable file. The reMarkable's software version is in the README's compatibility table.
+- [ ] Both parts of this version have run on a device, installed by the steps of `docs/INSTALL.md`, against the
+  rmfakecloud-rs version the README names: the plugin, the reMarkable file. The reMarkable's software version is in
+  the README's compatibility table.
 - [ ] Run on the device since the last change to it: a notebook into the vault, a page note's text back to the
   reMarkable, a note to the reMarkable and its ink back, the switch to a notebook and back, a conflict under "always ask"
   and under "join", a removal into each trash and its restore.
 - [ ] `CHANGELOG.md` has everything user-facing under `## Unreleased`, each line naming its part.
-- [ ] `docs/INSTALL.md` matches the files of this version: the compose example, the env example, the settings table.
+- [ ] `docs/INSTALL.md` matches the server's pages as they are: the names of its buttons and the commands of its
+  Switching page.
 - [ ] The release gate passes: `python scripts/check_repo.py --release` (nothing private, no attribution form, no
   dash, one version in every part, `## Unreleased` first in the CHANGELOG, the hero screenshot, the icon and the
   social preview present).
-- [ ] `.provenance` names every file with an origin outside the repository; the README's License section names
-  every dependency the image holds.
+- [ ] `.provenance` names every file with an origin outside the repository.
 - [ ] The frozen identity in CONTRIBUTING.md is unchanged, or the CHANGELOG states the migration.
 
 ## The bump and the tag
@@ -34,9 +35,8 @@ STANDARDS.md.
 ## After
 
 - [ ] The release page is not a draft; its title is the version; it holds `main.js`, `manifest.json`, `styles.css`,
-  `rmobsidian-3.29.qmd`, `SHA256SUMS.txt` and `VERSIONS.txt`; the notes are the CHANGELOG section plus the footer.
-- [ ] `docker pull ghcr.io/maymipr/rmobsidian:<version>` works on amd64 and on arm64, and `latest` is this version.
-  First release only: the package is set to public.
+  `rmobsidian-3.29.qmd`, `archive-cloud.svg`, `archive-server.svg` and `SHA256SUMS.txt`; the notes are the CHANGELOG
+  section plus the footer.
 - [ ] BRAT installs the plugin from the release on a desktop and on a phone.
 - [ ] One file downloaded on another machine; its digest equals its line in `SHA256SUMS.txt`;
   `gh attestation verify <file> --repo MaymiPR/rMObsidian` passes.

@@ -26,14 +26,14 @@ body:
     id: part
     attributes:
       label: Part
-      options: [Server, reMarkable, Plugin, Not sure]
+      options: [reMarkable, Plugin, Server (rmfakecloud-rs), Not sure]
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: rMObsidian version
-      description: The plugin's status box shows the server's version; Community plugins shows the plugin's.
+      description: Community plugins shows the plugin's version; the plugin's status box and the server's Obsidian page show the server's.
       placeholder: "1.x.y"
     validations:
       required: true
@@ -48,10 +48,10 @@ body:
     id: host
     attributes:
       label: Where the server runs
-      placeholder: "Raspberry Pi 5, Debian 13, Docker 29"
+      placeholder: "rmfakecloud-rs 1.1.0 on a Raspberry Pi 5, Debian 13, Docker 29"
   - type: textarea
     id: log
     attributes:
       label: Log lines
-      description: "The server's lines around the time it happened: docker compose logs --tail 80 rmobsidian. Remove anything private."
+      description: "Recent activity on the server's Obsidian page (Copy all), or the server's log lines that start with obsidian, around the time it happened. Remove anything private."
       render: text
