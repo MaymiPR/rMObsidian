@@ -97,3 +97,6 @@ retired; rmfakecloud-rs reads that server's `state.json` once, as its Obsidian g
 - The plugin's lint configuration switches off two rules of its host's rule set, each with its reason in
   `plugin/eslint.config.mjs`: the manifest rule that forbids the host's name in a plugin's name (the project's name
   holds it), and the advice to use the declarative settings API (it needs a newer app than the plugin supports).
+- The plugin (`plugin/`) is TypeScript, because Obsidian loads plugins as JavaScript.
+- The tablet menu (`remarkable/*.qmd`) is a qmldiff file, because qmldiff patches the tablet's QML with it.
+- The scripts (`scripts/*.py`) are Python, so this repository needs no Rust toolchain.
