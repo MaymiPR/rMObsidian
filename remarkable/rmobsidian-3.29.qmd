@@ -3,7 +3,10 @@
 ; selected document inside the reMarkable's "Obsidian" folder, and ask the server for the
 ; swap. "Archive on the server" is shown for any one selected document: it leaves the
 ; reMarkable and waits on the server's Archive page, where Restore brings it back. Each
-; leaves the hold bar when the server agrees. The server is rmfakecloud-rs
+; leaves the hold bar when the server agrees, and asks the reMarkable to check its sync at
+; once. "Send to vault" is shown for one selected document when config.qml names the vault's
+; address: the reMarkable draws the document as a PDF and mails it to that address, which
+; the server puts into the vault. The server is rmfakecloud-rs
 ; (github.com/MaymiPR/rmfakecloud-rs) with an Obsidian vault connected.
 ;
 ; For reMarkable software 3.29.1.0 only. Needs xovi with qt-resource-rebuilder.
@@ -16,7 +19,13 @@
 ;     QtObject {
 ;         property string url: "https://cloud.example.com/obsidian"
 ;         property string token: "the token the server made"
+;         property string vaultAddress: "the address the server takes mail for the vault at"
+;         property bool everyDocument: false
 ;     }
+;
+; vaultAddress and everyDocument are optional. Without vaultAddress there is no "Send to vault".
+; everyDocument shows "Edit as notebook" and "Back to PDF" on a PDF or notebook outside the
+; "Obsidian" folder too; leave it out until the server can switch such a document.
 ;
 ; The server makes the file, with the token in it: Integrations, Obsidian, Switching on the
 ; reMarkable in its web app.
@@ -62,6 +71,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                             if (xhr.status === 200 && answer && answer.ok) {
                                 status = "";
                                 rmObsidianItem.tell(qsTr("Archived on the server"));
+                                rmObsidianItem.syncNow();
                                 try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
                                 return;
                             }
@@ -156,10 +166,10 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     }
                 }
 
-                // a line that sets the Obsidian entry apart from the archive entries above it
+                // a line that sets the Obsidian entries apart from the archive entries above it
                 ArkControls.FoldoutDivider {
                     Layout.fillWidth: true
-                    visible: rmObsidianItem.visible
+                    visible: rmObsidianItem.visible || rmVaultItem.visible
                 }
 
                 ArkControls.FoldoutItem {
@@ -168,6 +178,10 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     property string status: ""
                     property var settings: null
                     property bool busy: false
+                    // from config.qml, both optional: the address "Send to vault" mails to, and whether the switch
+                    // entry shows outside the "Obsidian" folder
+                    property string vaultAddress: ""
+                    property bool everyDocument: false
 
                     // the one selected document's id, or ""
                     function selectedId() {
@@ -200,6 +214,44 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         }
                     }
 
+                    // true for a PDF or a notebook, which the server can turn into the other; false for a folder,
+                    // an ebook, and when the type cannot be read
+                    function switchable(id) {
+                        try {
+                            if (actionHeader.selection.hasFolder) return false;
+                            var entry = Library.entryForId(id);
+                            return !!entry && (entry.fileType === Document.Notebook || entry.fileType === Document.Pdf);
+                        } catch (e) {
+                            return false;
+                        }
+                    }
+
+                    // where the switch entry shows: inside the "Obsidian" folder, and with everyDocument in
+                    // config.qml on any PDF or notebook
+                    function shown(id) {
+                        if (!id) return false;
+                        if (inSentFolder(id)) return true;
+                        return everyDocument && switchable(id);
+                    }
+
+                    // The reMarkable's own "Check sync" (Settings, Cloud), so that what the server changed arrives
+                    // without waiting for the next sync. Skipped while a check runs, as that page does. If the
+                    // checker cannot be named from this menu, a small object with that page's modules asks instead.
+                    function syncNow() {
+                        try {
+                            if (!DocumentSync.syncChecker.running) DocumentSync.syncChecker.startCheck();
+                            return;
+                        } catch (e) {
+                            console.log("rMObsidian: no sync check from the menu: " + e);
+                        }
+                        try {
+                            var made = Qt.createQmlObject("import QtQuick; import com.remarkable; import xofm.bindings.qt; QtObject { function check() { if (!DocumentSync.syncChecker.running) DocumentSync.syncChecker.startCheck(); } }", rmObsidianItem);
+                            made.check();
+                        } catch (e2) {
+                            console.log("rMObsidian: no sync check: " + e2);
+                        }
+                    }
+
                     // "notebook", "pdf", or "" when the type cannot be read
                     function kind(id) {
                         try {
@@ -226,6 +278,9 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         var loaded = component.createObject(rmObsidianItem);
                         if (!loaded || !loaded.url || !loaded.token) return false;
                         settings = loaded;
+                        // a config.qml made before these existed has neither
+                        vaultAddress = loaded.vaultAddress ? String(loaded.vaultAddress) : "";
+                        everyDocument = loaded.everyDocument === true;
                         return true;
                     }
 
@@ -270,6 +325,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                                 // is on its way with the next sync
                                 if (answer.changed === false) tell(answer.mode === "notebook" ? qsTr("Already a notebook, syncing") : qsTr("Already a PDF, syncing"));
                                 else tell(answer.mode === "notebook" ? qsTr("Converting to notebook") : qsTr("Converting to PDF"));
+                                syncNow();
                                 try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
                                 return;
                             }
@@ -287,11 +343,82 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         xhr.send(JSON.stringify({ "id": id, "to": to }));
                     }
 
+                    // config.qml is read when the menu opens: "Send to vault" and everyDocument depend on it
+                    Component.onCompleted: {
+                        try { loadSettings(); } catch (e) {}
+                    }
+
                     Layout.fillWidth: true
-                    visible: inSentFolder(selectedId())
+                    visible: shown(selectedId())
                     label: status ? status : caption(selectedId())
                     // the icon shows what the document turns into; both are the reMarkable's own icons
                     iconSource: kind(selectedId()) === "notebook" ? "qrc:/ark/icons/file_pdf" : "qrc:/ark/icons/notebook"
+                    onClicked: activate()
+                }
+
+                // "Send to vault": the reMarkable draws the document as a PDF itself, exactly as it shows it, and
+                // mails it to the vault's address, as "Send by email" does with an address typed in. The server
+                // takes mail to that address into the vault. Shown where "Send by email" is (one document that is
+                // on the reMarkable) once config.qml names the address.
+                ArkControls.FoldoutItem {
+                    id: rmVaultItem
+
+                    property string status: ""
+                    property var mailer: null
+
+                    // The reMarkable's mail queue, reached through a small object made here: if its module cannot
+                    // be named from this menu, making the object fails and only this entry says so.
+                    function sender() {
+                        if (mailer) return mailer;
+                        var heads = ["import xofm.modules.sendmail; import com.remarkable; ", "import com.remarkable; "];
+                        for (var i = 0; i < heads.length && !mailer; i++) {
+                            try {
+                                var made = Qt.createQmlObject("import QtQuick; " + heads[i] + "QtObject { function ready() { return !!SendMail; } function send(options) { SendMail.enqueue(options); } }", rmVaultItem);
+                                if (made && made.ready()) mailer = made;
+                            } catch (e) {
+                                console.log("rMObsidian: no mail queue (" + i + "): " + e);
+                            }
+                        }
+                        return mailer;
+                    }
+
+                    function activate() {
+                        var id = rmObsidianItem.selectedId();
+                        if (!id) { status = qsTr("Select one document"); return; }
+                        if (!rmObsidianItem.vaultAddress) { status = qsTr("Check config.qml"); return; }
+                        var entry = null;
+                        try { entry = Library.entryForId(id); } catch (e) {}
+                        if (!entry) { status = qsTr("Cannot read the document"); return; }
+                        if (entry.lockedByPassword) { status = qsTr("Locked: use Send by email"); return; }
+                        var queue = sender();
+                        if (!queue) { status = qsTr("Cannot send from here"); return; }
+                        try {
+                            // what "Send by email" sends for a whole document as a PDF, with no name or message
+                            queue.send({
+                                "id": entry.id,
+                                "recipients": rmObsidianItem.vaultAddress,
+                                "filename": "",
+                                "message": "",
+                                "format": "pdf",
+                                "pages": [],
+                                "password": "",
+                                "keepPassword": true,
+                                "orientation": entry.orientation
+                            });
+                        } catch (e2) {
+                            console.log("rMObsidian: not sent: " + e2);
+                            status = qsTr("Cannot send from here");
+                            return;
+                        }
+                        status = "";
+                        rmObsidianItem.tell(qsTr("Sending to the vault"));
+                        try { actionHeader.cancel(); } catch (e3) {}      // leave the hold bar
+                    }
+
+                    Layout.fillWidth: true
+                    visible: rmObsidianItem.vaultAddress !== "" && emailFoldoutItem.visible
+                    label: status ? status : qsTr("Send to vault")
+                    iconSource: "qrc:/ark/icons/send"
                     onClicked: activate()
                 }
             }

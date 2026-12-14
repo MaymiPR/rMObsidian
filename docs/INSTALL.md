@@ -47,8 +47,8 @@ notebook of a chosen reMarkable folder appears in the vault under `reMarkable/`.
 
 ## Step 3 `[computer]` The entries in the reMarkable's menu
 
-The entries **Edit as notebook**, **Back to PDF** and **Archive on the server** under **More** are one file,
-`rmobsidian-3.29.qmd`, with a settings file that holds the server's address and a token.
+The entries **Edit as notebook**, **Back to PDF**, **Send to vault** and **Archive on the server** under **More**
+are one file, `rmobsidian-3.29.qmd`, with a settings file that holds the server's address and a token.
 
 1. On the Obsidian page, open **Switching on the reMarkable** and choose **Download config.qml**. The file and the
    two icons `archive-cloud.svg` and `archive-server.svg` land in the downloads folder. The token in `config.qml` is
@@ -75,7 +75,9 @@ The entries **Edit as notebook**, **Back to PDF** and **Archive on the server** 
 4. Restart the mods the way you start them, and rebuild the hashtable when the tool that manages them offers it.
 
 Without the page, `config.qml` can be written by hand from
-[`remarkable/config.example.qml`](../remarkable/config.example.qml).
+[`remarkable/config.example.qml`](../remarkable/config.example.qml). Two of its lines are optional: `vaultAddress`,
+the address the server takes mail for the vault at, brings **Send to vault**; `everyDocument` shows the switch
+entries on documents outside `Obsidian/` and stays `false` until the server can switch such a document.
 
 **Check:** hold a document inside `Obsidian/` in the reMarkable's file list and open **More**: below a divider it
 shows **Edit as notebook**. Tap it; after the next sync the document is a notebook holding the note's text, and the

@@ -20,6 +20,14 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
   entries below marked Server describe what it does. To move, stop the rMObsidian Server and bring its `state.json`
   over once, as [docs/INSTALL.md](docs/INSTALL.md) describes; the image `ghcr.io/maymipr/rmobsidian` gets no new
   versions.
+- **Send to vault (reMarkable menu):** a new entry under **More** mails one document to the vault as the PDF the
+  reMarkable draws itself, with one tap and no address to type. It shows once `config.qml` names the vault's
+  address in `vaultAddress`.
+- **Sync at once (reMarkable menu):** after **Edit as notebook**, **Back to PDF** and **Archive on the server** the
+  reMarkable checks its sync right away.
+- **Switching any document (reMarkable menu):** with `everyDocument` set in `config.qml`, **Edit as notebook** and
+  **Back to PDF** show on a PDF or notebook outside `Obsidian/` too. It is off unless set, and needs a server that
+  can switch such a document.
 - **Clearer answers (reMarkable menu):** **Edit as notebook** and **Back to PDF** say "Let it sync, then try again"
   when the server has not seen the document yet and "Syncing is paused" while everything is paused, where both read
   "Not a note sent from Obsidian" before.
