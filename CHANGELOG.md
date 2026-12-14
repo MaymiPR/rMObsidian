@@ -26,8 +26,8 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
 - **Notebooks in the vault (Server):** notebooks in chosen reMarkable folders become notes, with typed text as Markdown
   and each page as an image.
 - **Text back to the reMarkable (Server):** editing a page note's text changes the typed text on that reMarkable page.
-- **Notes on the reMarkable (Server):** notes in chosen vault folders are sent as PDFs sized for the reMarkable, and ink
-  written on them comes back as a note.
+- **Notes on the reMarkable (Server):** notes in chosen vault folders are sent as PDFs sized for the reMarkable, and
+  what is written on them is shown at the end of the same note, under **Handwriting**.
 - **A note as a notebook (Server, reMarkable, Plugin):** a sent note is switched to a notebook and back, from the
   reMarkable's **More** menu or from Obsidian, and kept in step while it is a notebook.
 - **Settings screen (Plugin):** folders to sync, pause, status, conflicts with a side-by-side compare, removal

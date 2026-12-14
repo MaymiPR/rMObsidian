@@ -51,7 +51,7 @@ the maintainer's own devices before it is published; the [compatibility table](#
 - **Edit reMarkable text from Obsidian.** Change a page's text in the vault and the typed text on that reMarkable page
   changes: headings, lists, check boxes, bold and italic. Handwriting is never touched.
 - **Notes become documents.** Notes in the vault folders you choose are sent as PDFs sized for the reMarkable's screen,
-  in fonts with the reMarkable's own widths. What you write on them comes back as an ink note beside the original.
+  in fonts with the reMarkable's own widths. What you write on them is shown at the end of the same note.
 - **A note as a notebook.** One tap under **More** swaps a sent PDF for a notebook holding the note's text, so you
   can type on the reMarkable; edits go both ways, and one more tap turns it back.
 - **Changed in both places.** When a note changes on the reMarkable and in Obsidian before the two could sync, you
@@ -84,8 +84,8 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt`, and its files carry Gi
 - **Choose what syncs:** the Obsidian page of the server's web app, or Settings, rMObsidian in Obsidian. Two folder
   pickers: vault folders sent to the reMarkable, reMarkable folders brought into the vault. A folder takes its
   parent's choice unless it has its own.
-- **Write on a note:** open it on the reMarkable under `Obsidian/` and write. The ink comes back as
-  `<note> (ink).md`.
+- **Write on a note:** open it on the reMarkable under `Obsidian/` and write. The handwriting is shown at the end of
+  the note, under **Handwriting**.
 - **Type in a note on the reMarkable:** hold the document in the file list, **More**, **Edit as notebook**.
   **Back to PDF** is in the same place. In Obsidian, the same switch is in the note's menu and the command palette.
   Each entry asks for what the document becomes, so a second tap changes nothing more.

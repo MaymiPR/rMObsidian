@@ -830,7 +830,7 @@ class RmObsidianSettingTab extends PluginSettingTab {
 	private rowsNotes(notes: HTMLElement, settings: SyncSettings) {
 		new Setting(notes)
 			.setName("Text size")
-			.setDesc("How large the text of a sent note is drawn. Changing this redraws every sent note; a copy you wrote on is kept beside the new one.")
+			.setDesc("How large the text of a sent note is drawn. Changing this redraws every sent note; what you wrote on a note stays on its pages.")
 			.addDropdown((dropdown) =>
 				dropdown
 					.addOptions({ small: "Small", medium: "Medium", large: "Large" })
@@ -843,7 +843,7 @@ class RmObsidianSettingTab extends PluginSettingTab {
 			);
 		new Setting(notes)
 			.setName("Bring handwriting back")
-			.setDesc("Pages you write or highlight on come back as an ink note beside the original.")
+			.setDesc("Pages you write or highlight on are shown at the end of the same note, under Handwriting.")
 			.addToggle((toggle) =>
 				toggle.setValue(settings.ink.bringBack).onChange((value) => {
 					void this.plugin.update((s) => {
