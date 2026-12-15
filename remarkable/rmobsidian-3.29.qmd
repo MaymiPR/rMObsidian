@@ -42,9 +42,10 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
     TRAVERSE HeaderContainer#actionHeader
         LOCATE AFTER ALL
         INSERT {
-            // Archives or converts the documents it is given, one at a time: the next is asked for when the
-            // server has answered for the one before, and for a convert it holds, when it says what became
-            // of it (asked once a second while it says "held", for at most 45 times). One notice at the end
+            // Archives, converts or mails the documents it is given, one at a time: the next is asked for when
+            // the server has answered for the one before, for a convert it holds, when it says what became
+            // of it (asked once a second while it says "held", for at most 45 times), and for a mail, when
+            // the reMarkable's mail queue says that the one before went. One notice at the end
             // counts them and gives the first reason of those that did not go.
             Timer {
                 id: rmObsidianWorker
@@ -122,22 +123,27 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                     return out;
                 }
 
-                // kind is "archive" or "convert"; ids are the documents as the list names them; target is what
-                // a convert makes ("pdf" or "notebook"). False while an earlier lot is still under way.
-                function begin(kind, ids, target, address, secret) {
+                // kind is "archive", "convert" or "mail". For the first two, ids are the documents as the list
+                // names them, target is what a convert makes ("pdf" or "notebook"), and address and secret are
+                // the server's. For "mail", ids are what the mail queue takes for each document, target is the
+                // form ("pdf" or "png"), and missed counts the selected documents that cannot be sent, with
+                // the reason. False while an earlier lot is still under way.
+                function begin(kind, ids, target, address, secret, missed, missedWhy) {
                     if (busy) return false;
                     url = address;
                     token = secret;
                     what = kind;
                     to = target;
                     left = ids.slice();
-                    total = ids.length;
+                    total = ids.length + (missed ? missed : 0);
                     good = 0;
-                    bad = 0;
-                    why = "";
+                    bad = missed ? missed : 0;
+                    why = missed ? String(missedWhy) : "";
                     busy = true;
                     console.log("rMObsidian: " + kind + " of " + total);
-                    if (total > 1) tell(kind === "archive" ? qsTr("Archiving %1 documents").arg(total) : qsTr("Converting %1 documents").arg(total));
+                    var form = target === "png" ? "PNG" : "PDF";
+                    if (kind === "mail") tell(total > 1 ? qsTr("Sending %1 to the vault as %2").arg(total).arg(form) : qsTr("Sending to the vault as %1").arg(form));
+                    else if (total > 1) tell(kind === "archive" ? qsTr("Archiving %1 documents").arg(total) : qsTr("Converting %1 documents").arg(total));
                     next();
                     return true;
                 }
@@ -145,6 +151,7 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                 function settle(went, reason) {
                     watched = "";
                     asking = false;
+                    mailing = false;
                     stop();
                     if (went) {
                         good++;
@@ -167,7 +174,8 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                     var rest = left.slice();
                     var raw = rest.shift();
                     left = rest;
-                    if (what === "archive") archive(raw);
+                    if (what === "mail") mail(raw);
+                    else if (what === "archive") archive(raw);
                     else convert(raw);
                 }
 
@@ -175,6 +183,16 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                     busy = false;
                     console.log("rMObsidian: " + what + " done: " + good + " went, " + bad + " did not: " + why);
                     var reason = why.length > 90 ? why.substring(0, 87) + "..." : why;
+                    if (what === "mail") {
+                        if (total === 1) {
+                            if (bad) tell(qsTr("Not sent to the vault: ") + reason);
+                        } else if (bad) {
+                            tell(qsTr("%1 sent to the vault, %2 not: ").arg(good).arg(bad) + reason);
+                        } else {
+                            tell(qsTr("%1 sent to the vault").arg(good));
+                        }
+                        return;
+                    }
                     if (what === "archive") {
                         syncNow();
                         if (total === 1) tell(bad ? qsTr("Not archived: ") + reason : qsTr("Archived to the server"));
@@ -261,6 +279,58 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                     });
                 }
 
+                // The reMarkable's mail queue takes one document and drops what is handed to it while that one
+                // is drawn and sent, so each document waits for the queue to say that the one before went or
+                // failed, for at most three minutes. The queue is reached through a small object made here,
+                // which also passes its words on: if the queue's module cannot be named from the bar, making
+                // the object fails and only the vault entries say so.
+                property var mailer: null
+                property bool mailing: false
+                property int waited: 0
+                function sender() {
+                    if (mailer) return mailer;
+                    var heads = ["import xofm.modules.sendmail; import com.remarkable; ", "import com.remarkable; "];
+                    for (var i = 0; i < heads.length && !mailer; i++) {
+                        try {
+                            var made = Qt.createQmlObject("import QtQuick; " + heads[i] + "QtObject { id: post; signal went(string message); signal failed(string message); function ready() { return !!SendMail; } function send(options) { SendMail.enqueue(options); } property var ears: Connections { target: SendMail; function onSuccess(message) { post.went(message); } function onFailure(message) { post.failed(message); } function onAttachmentTooLarge(message) { post.failed(message); } } }", rmObsidianWorker);
+                            if (made && made.ready()) {
+                                made.went.connect(function (message) { rmObsidianWorker.mailed(true, message); });
+                                made.failed.connect(function (message) { rmObsidianWorker.mailed(false, message); });
+                                mailer = made;
+                            }
+                        } catch (e) {
+                            console.log("rMObsidian: no mail queue (" + i + "): " + e);
+                        }
+                    }
+                    return mailer;
+                }
+                function mail(options) {
+                    var queue = sender();
+                    if (!queue) { giveUp(qsTr("cannot send from here")); return; }
+                    try {
+                        mailing = true;
+                        waited = 0;
+                        queue.send(options);
+                        restart();
+                    } catch (e) {
+                        console.log("rMObsidian: not sent: " + e);
+                        settle(false, qsTr("cannot send from here"));
+                    }
+                }
+                function mailed(went, message) {
+                    console.log("rMObsidian: the mail queue says " + (went ? "sent" : "not sent") + ": " + message + (mailing ? "" : " (not one of these)"));
+                    if (!mailing) return;
+                    settle(went, String(message));
+                }
+                function mailTick() {
+                    if (!mailing) { stop(); return; }
+                    waited++;
+                    if (waited > 180) {
+                        console.log("rMObsidian: the mail queue said nothing in time");
+                        settle(false, qsTr("the reMarkable did not say whether it went"));
+                    }
+                }
+
                 function askOutcome() {
                     if (!watched) { stop(); return; }
                     if (asking) return;
@@ -298,7 +368,8 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                 interval: 1000
                 repeat: true
                 onTriggered: {
-                    askOutcome();
+                    if (what === "mail") mailTick();
+                    else askOutcome();
                 }
                 Component.onDestruction: {
                     watched = "";
@@ -326,24 +397,6 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     id: rmVaultItem
 
                     property string status: ""
-                    property var mailer: null
-
-                    // The reMarkable's mail queue, reached through a small object made here: if its module cannot
-                    // be named from this menu, making the object fails and only these entries say so.
-                    function sender() {
-                        if (mailer) return mailer;
-                        var heads = ["import xofm.modules.sendmail; import com.remarkable; ", "import com.remarkable; "];
-                        for (var i = 0; i < heads.length && !mailer; i++) {
-                            try {
-                                var made = Qt.createQmlObject("import QtQuick; " + heads[i] + "QtObject { function ready() { return !!SendMail; } function send(options) { SendMail.enqueue(options); } }", rmVaultItem);
-                                if (made && made.ready()) mailer = made;
-                            } catch (e) {
-                                console.log("rMObsidian: no mail queue (" + i + "): " + e);
-                            }
-                        }
-                        return mailer;
-                    }
-
                     // true where the entries show
                     function shown() {
                         if (rmObsidianItem.vaultAddress === "") return false;
@@ -354,45 +407,36 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         return worker ? worker.allHere() : true;
                     }
 
-                    // sends the held documents as "pdf" or "png"; answers what the entry shows, "" when any went
+                    // hands the held documents to the worker in the bar, which mails them one after the other as
+                    // "pdf" or "png"; answers what the entry shows, "" when it took them
                     function send(format) {
                         var ids = rmObsidianItem.ids();
                         if (!ids.length) return qsTr("Select a document");
                         if (!rmObsidianItem.vaultAddress) return qsTr("Check config.qml");
-                        var queue = sender();
-                        if (!queue) return qsTr("Cannot send from here");
-                        var sent = 0;
+                        var bar = rmObsidianItem.worker();
+                        if (!bar) return qsTr("Cannot start from here");
+                        var jobs = [];
                         var why = "";
                         for (var i = 0; i < ids.length; i++) {
                             var entry = null;
                             try { entry = Library.entryForId(rmObsidianItem.plain(ids[i])); } catch (e) {}
                             if (!entry) { if (!why) why = qsTr("Cannot read the document"); continue; }
                             if (entry.lockedByPassword) { if (!why) why = qsTr("Locked: use Send by email"); continue; }
-                            try {
-                                // what "Send by email" sends for a whole document, with no name or message
-                                queue.send({
-                                    "id": entry.id,
-                                    "recipients": rmObsidianItem.vaultAddress,
-                                    "filename": "",
-                                    "message": "",
-                                    "format": format,
-                                    "pages": [],
-                                    "password": "",
-                                    "keepPassword": true,
-                                    "orientation": entry.orientation
-                                });
-                                sent++;
-                            } catch (e2) {
-                                console.log("rMObsidian: not sent: " + e2);
-                                if (!why) why = qsTr("Cannot send from here");
-                            }
+                            // what "Send by email" sends for a whole document, with no name or message
+                            jobs.push({
+                                "id": entry.id,
+                                "recipients": rmObsidianItem.vaultAddress,
+                                "filename": "",
+                                "message": "",
+                                "format": format,
+                                "pages": [],
+                                "password": "",
+                                "keepPassword": true,
+                                "orientation": entry.orientation
+                            });
                         }
-                        console.log("rMObsidian: sent to the vault as " + format + ": " + sent + " of " + ids.length);
-                        if (!sent) return why;
-                        var form = format === "png" ? "PNG" : "PDF";
-                        if (ids.length === 1) rmObsidianItem.tell(qsTr("Sending to the vault as %1").arg(form));
-                        else if (sent === ids.length) rmObsidianItem.tell(qsTr("Sending %1 to the vault as %2").arg(sent).arg(form));
-                        else rmObsidianItem.tell(qsTr("Sending %1 to the vault as %2, %3 not: ").arg(sent).arg(form).arg(ids.length - sent) + why);
+                        if (!jobs.length) return why;
+                        if (!bar.begin("mail", jobs, format, "", "", ids.length - jobs.length, why)) return qsTr("Still busy with the last ones");
                         try { actionHeader.cancel(); } catch (e3) {}      // leave the hold bar
                         return "";
                     }
