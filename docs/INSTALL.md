@@ -47,7 +47,7 @@ notebook of a chosen reMarkable folder appears in the vault under `reMarkable/`.
 
 ## Step 3 `[computer]` The entries in the reMarkable's menu
 
-The entries **Send to vault as PDF**, **Send to vault as PNG**, **Archive to the server**, **Convert to notebook**
+The entries **Send to vault as PDF**, **Send to vault as PNG**, **Archive to server**, **Convert to notebook**
 and **Convert to PDF** under **More**
 are one file, `rmobsidian-3.29.qmd`, with a settings file that holds the server's address and a token.
 

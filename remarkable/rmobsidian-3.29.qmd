@@ -2,7 +2,7 @@
 ; the list. "Send to vault as PDF" and "Send to vault as PNG" sit below the reMarkable's own
 ; "Send by email", for one selected document, when config.qml names the vault's address: the
 ; reMarkable draws the document itself and mails it to that address, which the server puts
-; into the vault. "Archive to the server" is shown for any one selected document: it leaves
+; into the vault. "Archive to server" is shown for any one selected document: it leaves
 ; the reMarkable and waits on the server's Archive page, where Restore brings it back.
 ; "Convert to notebook" on a PDF and "Convert to PDF" on a notebook ask the server for the
 ; other form; the reMarkable is told to sync first, so the server has what was just written.
@@ -102,6 +102,25 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         return "";
                     }
 
+                    // The two entries' own icons: a page, and a picture, each with an arrow into a tray. They are
+                    // drawings held in this file (SVG, 48 by 48, lines 3 wide, as the archive icons), set into the
+                    // entries the way the archive icons are. Until they load, each entry shows an icon of the
+                    // reMarkable's.
+                    readonly property string pdfIcon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xNCAyaDE0bDggOHYxMkgxNHoiLz48cGF0aCBkPSJNMjggMnY4aDgiLz48cGF0aCBkPSJNMjAgMTVoOSIvPjxwYXRoIGQ9Ik0yNCAyOHYxM00xOC41IDM1LjUgMjQgNDFsNS41LTUuNSIvPjxwYXRoIGQ9Ik03IDM1djloMzR2LTkiLz48L3N2Zz4="
+                    readonly property string pngIcon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjEwIiB5PSIyIiB3aWR0aD0iMjgiIGhlaWdodD0iMjAiIHJ4PSIyIi8+PHBhdGggZD0iTTE3IDhoLjAxIi8+PHBhdGggZD0iTTEyIDE5bDctNiA2IDUgNC0zIDcgNSIvPjxwYXRoIGQ9Ik0yNCAyOHYxM00xOC41IDM1LjUgMjQgNDFsNS41LTUuNSIvPjxwYXRoIGQ9Ik03IDM1djloMzR2LTkiLz48L3N2Zz4="
+                    function drawIcons() {
+                        try {
+                            var pdf = rmVaultPdfIcon.status === Image.Ready && rmArchiveItem.drawWith(rmVaultItem, pdfIcon);
+                            var png = rmVaultPngIcon.status === Image.Ready && rmArchiveItem.drawWith(rmVaultPngItem, pngIcon);
+                            console.log("rMObsidian: vault icons drawn: pdf " + pdf + ", png " + png);
+                        } catch (e) {
+                            console.log("rMObsidian: vault icons not drawn: " + e);
+                        }
+                    }
+                    Component.onCompleted: {
+                        Qt.callLater(drawIcons);
+                    }
+
                     Layout.fillWidth: true
                     visible: rmObsidianItem.vaultAddress !== "" && emailFoldoutItem.visible
                     label: status ? status : qsTr("Send to vault as PDF")
@@ -126,6 +145,28 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     }
                 }
 
+                // the two drawings, loaded once, out of sight: an entry takes its icon only when it loaded
+                Image {
+                    id: rmVaultPdfIcon
+                    visible: false
+                    width: 0
+                    height: 0
+                    source: rmVaultItem.pdfIcon
+                    onStatusChanged: {
+                        if (status === Image.Ready) Qt.callLater(rmVaultItem.drawIcons);
+                    }
+                }
+                Image {
+                    id: rmVaultPngIcon
+                    visible: false
+                    width: 0
+                    height: 0
+                    source: rmVaultItem.pngIcon
+                    onStatusChanged: {
+                        if (status === Image.Ready) Qt.callLater(rmVaultItem.drawIcons);
+                    }
+                }
+
                 // a line that sets the sending entries apart from the archive entries below them
                 ArkControls.FoldoutDivider {
                     Layout.fillWidth: true
@@ -135,7 +176,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
 
             LOCATE AFTER ALL
             INSERT {
-                // "Archive to the server": any one document, into rmfakecloud's Archive. It comes below the
+                // "Archive to server": any one document, into rmfakecloud's Archive. It comes below the
                 // reMarkable's own archive entries, which are the last of its entries.
                 ArkControls.FoldoutItem {
                     id: rmArchiveItem
@@ -189,11 +230,15 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     property var cloudEntry: null
                     // sets the picture inside an entry's icon to one of the files; true when it was found
                     function drawIn(entry, file) {
+                        return drawWith(entry, "file:///home/root/.config/rmobsidian/" + file + ".svg");
+                    }
+                    // the same with any picture's address
+                    function drawWith(entry, picture) {
                         var found = false;
                         var walk = function (item, depth) {
                             if (!item || found || depth > 6) return;
                             if (String(item).indexOf("QQuickImage") === 0 && String(item.source).indexOf("image:" + "/" + "/arkimageprovider/") === 0) {
-                                item.source = "file:///home/root/.config/rmobsidian/" + file + ".svg";
+                                item.source = picture;
                                 found = true;
                                 return;
                             }
@@ -227,7 +272,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
 
                     Layout.fillWidth: true
                     visible: rmObsidianItem.selectedId() !== ""
-                    label: status ? status : qsTr("Archive to the server")
+                    label: status ? status : qsTr("Archive to server")
                     iconSource: archiveIcon
                     onClicked: activate()
                 }
