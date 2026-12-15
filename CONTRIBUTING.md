@@ -70,9 +70,11 @@ plugin (approve removals, switch a note, archive, empty the trash) is an entry i
 list, which the server answers in the status file. The reMarkable part calls the server's API with the token:
 `POST <url>/api/switch` with `{"id", "to"}`, where `to` is `notebook` or `pdf` (`toggle` when the document's type
 cannot be read), and `POST <url>/api/archive` with `{"id"}`. `<url>` is the server's address followed by
-`/obsidian`. After an answer that agrees it starts the reMarkable's own sync check. **Send to vault** makes no
-request of its own: it puts the document into the reMarkable's mail queue as a PDF for the address `vaultAddress`,
-and the reMarkable posts the mail to the server as it does for **Send by email**.
+`/obsidian`. Before it asks for a switch it tells the reMarkable to sync (the list's own retry for that document,
+and the sync check), and after an answer that agrees it starts the sync check again. A refusal is answered with 422
+and its reason, which the entry shows. The **Send to vault** entries make no request of their own: they put the
+document into the reMarkable's mail queue as a PDF or as PNG images for the address `vaultAddress`, and the
+reMarkable posts the mail to the server as it does for **Send by email**.
 
 ## Versions
 
@@ -87,7 +89,7 @@ and `plugin/package-lock.json`. The tag is the bare version.
 | Files in the vault | `reMarkable/rMObsidian settings.json`, `reMarkable/rMObsidian status.json`, the folder `reMarkable/`, `reMarkable/Trash/` |
 | Folders on the reMarkable | `Obsidian/`, `Obsidian/Archive/` |
 | API the reMarkable part calls | `GET /api/health`, `POST /api/switch`, `POST /api/archive` below the address in `config.qml`, with a bearer token |
-| reMarkable settings file | `/home/root/.config/rmobsidian/config.qml` with `url` and `token`, and optionally `vaultAddress` and `everyDocument`; the icons `archive-cloud.svg` and `archive-server.svg` beside it |
+| reMarkable settings file | `/home/root/.config/rmobsidian/config.qml` with `url` and `token`, and optionally `vaultAddress`; the icons `archive-cloud.svg` and `archive-server.svg` beside it |
 
 The image `ghcr.io/maymipr/rmobsidian`, its state folder and its settings belonged to the rMObsidian Server, which is
 retired; rmfakecloud-rs reads that server's `state.json` once, as its Obsidian guide describes.

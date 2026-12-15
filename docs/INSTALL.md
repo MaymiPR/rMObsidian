@@ -47,7 +47,8 @@ notebook of a chosen reMarkable folder appears in the vault under `reMarkable/`.
 
 ## Step 3 `[computer]` The entries in the reMarkable's menu
 
-The entries **Edit as notebook**, **Back to PDF**, **Send to vault** and **Archive on the server** under **More**
+The entries **Send to vault as PDF**, **Send to vault as PNG**, **Archive to server**, **Convert to notebook**
+and **Convert to PDF** under **More**
 are one file, `rmobsidian-3.29.qmd`, with a settings file that holds the server's address and a token.
 
 1. On the Obsidian page, open **Switching on the reMarkable** and choose **Download config.qml**. The file and the
@@ -75,12 +76,11 @@ are one file, `rmobsidian-3.29.qmd`, with a settings file that holds the server'
 4. Restart the mods the way you start them, and rebuild the hashtable when the tool that manages them offers it.
 
 Without the page, `config.qml` can be written by hand from
-[`remarkable/config.example.qml`](../remarkable/config.example.qml). Two of its lines are optional: `vaultAddress`,
-the address the server takes mail for the vault at, brings **Send to vault**; `everyDocument` shows the switch
-entries on documents outside `Obsidian/` and stays `false` until the server can switch such a document.
+[`remarkable/config.example.qml`](../remarkable/config.example.qml). One of its lines is optional: `vaultAddress`,
+the address the server takes mail for the vault at, brings the two **Send to vault** entries.
 
 **Check:** hold a document inside `Obsidian/` in the reMarkable's file list and open **More**: below a divider it
-shows **Edit as notebook**. Tap it; after the next sync the document is a notebook holding the note's text, and the
+shows **Convert to notebook**. Tap it; after the next sync the document is a notebook holding the note's text, and the
 **Switching on the reMarkable** page says when the reMarkable last asked.
 
 ## Step 4 `[computer]` The plugin (optional)
@@ -126,7 +126,7 @@ sent twice. The plugin and the `.qmd` file stay; the reMarkable needs a `config.
 | The vault does not connect | The message under the form: a database LiveSync has not set up yet, a wrong passphrase, or an address the server cannot reach |
 | The plugin says "Waiting for the server" | The Obsidian page of the server's web app: its status and **Recent activity**. LiveSync has to run on this device to bring the server's status file here |
 | Nothing arrives in the vault or on the reMarkable | No folder is chosen (Step 2), or **Pause everything** is on |
-| **Edit as notebook** is missing | The `.qmd` file is not in the folder of Step 3, the mods were not restarted, or the reMarkable's software is not the version the file is named for |
+| **Convert to notebook** is missing | The `.qmd` file is not in the folder of Step 3, the mods were not restarted, or the reMarkable's software is not the version the file is named for |
 | An entry answers "The server refused the token" | A newer `config.qml` was made since: put the newest one on the reMarkable (Step 3) |
 | An entry answers "Cannot reach the server" | The address in `config.qml`: from any machine, [`curl`](https://curl.se/docs/manpage.html) `https://cloud.example.com/obsidian/api/health` (with your server's address) answers `{"ok":true}` |
 | An entry answers "Let it sync, then try again" | The server has not seen the document yet: wait for the reMarkable's next sync |
