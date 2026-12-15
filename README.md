@@ -31,7 +31,7 @@ does the syncing itself. This repository holds the two parts that run elsewhere,
 | Part | What it is |
 |---|---|
 | **[The server](https://github.com/MaymiPR/rmfakecloud-rs)** | rmfakecloud-rs keeps the vault and the reMarkable's documents in step. Connect the vault under **Integrations** in its web app; [its Obsidian guide](https://github.com/MaymiPR/rmfakecloud-rs/blob/main/docs/usage/obsidian.md) describes everything it does |
-| **[rMObsidian reMarkable](remarkable)** | Entries under **More** in the reMarkable's file list: turn a sent note into a notebook you can type in, and back, send a document to the vault as the PDF the reMarkable draws, and put a document into the server's archive |
+| **[rMObsidian reMarkable](remarkable)** | Entries under **More** in the reMarkable's file list: send a document to the vault as the PDF or the PNG images the reMarkable draws, put a document into the server's archive, and convert a PDF into a notebook you can type in, and back |
 | **[rMObsidian Plugin](plugin)** | The settings screen in Obsidian: what syncs, status, conflicts side by side, removal rules and the trash. Optional: the server's web app has the same settings |
 
 > rMObsidian is an independent project. It is not affiliated with, endorsed by or sponsored by reMarkable AS or by
@@ -86,20 +86,23 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt`, and its files carry Gi
   parent's choice unless it has its own.
 - **Write on a note:** open it on the reMarkable under `Obsidian/` and write. The handwriting is shown at the end of
   the note, under **Handwriting**.
-- **Type in a note on the reMarkable:** hold the document in the file list, **More**, **Edit as notebook**.
-  **Back to PDF** is in the same place. In Obsidian, the same switch is in the note's menu and the command palette.
-  Each entry asks for what the document becomes, so a second tap changes nothing more. When the server agrees, the
-  reMarkable checks its sync at once, so the new document does not wait for the next sync.
+- **Type in a note on the reMarkable:** hold the document in the file list, **More**, **Convert to notebook**.
+  **Convert to PDF** is in the same place, on any PDF or notebook. In Obsidian, the same switch is in the note's
+  menu and the command palette. Each entry asks for what the document becomes, so a second tap changes nothing more.
+  The reMarkable is told to sync before the server is asked and again when it agrees, so the server has what was
+  just written and the new document does not wait for the next sync. When the server refuses, the entry shows its
+  reason.
 
-  <img src="docs/screenshots/remarkable-more.png" alt="The More menu on the reMarkable, with Edit as notebook below a divider" width="420">
+  <img src="docs/screenshots/remarkable-more.png" alt="The More menu on the reMarkable, with the convert entry below a divider" width="420">
 
 - **Settle a conflict:** the notice in Obsidian opens both versions side by side. Keep the reMarkable's, the vault's, or
   both.
-- **Send a document to the vault:** **More**, **Send to vault**. The reMarkable draws the document as a PDF itself,
-  exactly as it shows it, and mails it to the vault's address, which the server puts into the vault. The entry is
-  there for one document that is on the reMarkable, once `config.qml` names the address (`vaultAddress`); a document
-  locked with a passcode goes through **Send by email**.
-- **Put a document away:** **More**, **Archive on the server**. It leaves the reMarkable and waits in the server's
+- **Send a document to the vault:** **More**, **Send to vault as PDF** or **Send to vault as PNG**, below **Send by
+  email**. The reMarkable draws the document itself, exactly as it shows it, as one PDF or as PNG images, and mails
+  it to the vault's address, which the server puts into the vault under `Inbox/reMarkable`. The entries are there
+  for one document that is on the reMarkable, once `config.qml` names the address (`vaultAddress`); a document locked
+  with a passcode goes through **Send by email**.
+- **Put a document away:** **More**, **Archive to the server**. It leaves the reMarkable and waits in the server's
   Archive, where **Restore** brings it back.
 - **Bring something back:** the reMarkable's own trash on the reMarkable; **Trash in this vault** on the plugin's screen.
 

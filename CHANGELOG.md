@@ -20,17 +20,18 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
   entries below marked Server describe what it does. To move, stop the rMObsidian Server and bring its `state.json`
   over once, as [docs/INSTALL.md](docs/INSTALL.md) describes; the image `ghcr.io/maymipr/rmobsidian` gets no new
   versions.
-- **Send to vault (reMarkable menu):** a new entry under **More** mails one document to the vault as the PDF the
-  reMarkable draws itself, with one tap and no address to type. It shows once `config.qml` names the vault's
-  address in `vaultAddress`.
-- **Sync at once (reMarkable menu):** after **Edit as notebook**, **Back to PDF** and **Archive on the server** the
-  reMarkable checks its sync right away.
-- **Switching any document (reMarkable menu):** with `everyDocument` set in `config.qml`, **Edit as notebook** and
-  **Back to PDF** show on a PDF or notebook outside `Obsidian/` too. It is off unless set, and needs a server that
-  can switch such a document.
-- **Clearer answers (reMarkable menu):** **Edit as notebook** and **Back to PDF** say "Let it sync, then try again"
-  when the server has not seen the document yet and "Syncing is paused" while everything is paused, where both read
-  "Not a note sent from Obsidian" before.
+- **Send to vault (reMarkable menu):** two new entries under **More**, below **Send by email**, mail one document
+  to the vault with one tap and no address to type: **Send to vault as PDF** and **Send to vault as PNG**, each as
+  the reMarkable draws it itself. They show once `config.qml` names the vault's address in `vaultAddress`.
+- **Convert any document (reMarkable menu):** the switch entries read **Convert to notebook** and **Convert to
+  PDF**, and show on every PDF and notebook, not only inside `Obsidian/`.
+- **Sync at once (reMarkable menu):** the reMarkable is told to sync before a convert is asked for, so the server
+  does not wait for what was just written, and again after a convert or **Archive to the server**.
+- **Clearer answers (reMarkable menu):** the convert entries say "Let it sync, then try again" when the server has
+  not seen the document yet, "Syncing is paused" while everything is paused, and the server's own reason when it
+  refuses, where all read "Not a note sent from Obsidian" before.
+- **Order of the menu (reMarkable menu):** the sending entries come first, then the archive entries, then the
+  convert entry, each group below a divider. The entry that archives reads **Archive to the server**.
 - **Notebooks in the vault (Server):** notebooks in chosen reMarkable folders become notes, with typed text as Markdown
   and each page as an image.
 - **Text back to the reMarkable (Server):** editing a page note's text changes the typed text on that reMarkable page.
@@ -60,7 +61,7 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
 - **Archive icons (reMarkable menu):** the menu's icons go through the reMarkable's own image provider, which knows
   only its own icons; the picture inside each archive entry's icon is now set to the file instead, so the cloud and
   server icons show.
-- **One switch per tap (reMarkable menu):** **Edit as notebook** and **Back to PDF** ask the server for what the
+- **One switch per tap (reMarkable menu):** the two switch entries ask the server for what the
   document becomes, a notebook or a PDF, in place of "the other one". A tap repeated before the reMarkable has synced
   changes nothing more, where each one made a new document before; the notice then reads "Already a notebook,
   syncing" or "Already a PDF, syncing".
