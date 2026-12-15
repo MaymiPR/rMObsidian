@@ -307,6 +307,16 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     visible: rmObsidianItem.visible
                 }
 
+                // asks for a held convert's outcome; it stops with the menu
+                Timer {
+                    id: rmOutcomeTimer
+                    interval: 1000
+                    repeat: true
+                    onTriggered: {
+                        rmObsidianItem.askOutcome();
+                    }
+                }
+
                 ArkControls.FoldoutItem {
                     id: rmObsidianItem
 
@@ -434,6 +444,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         if (!id) { status = qsTr("Select one document"); return; }
                         if (!loadSettings()) { status = qsTr("Check config.qml"); return; }
                         busy = true;
+                        unwatch();
                         status = qsTr("Converting...");
                         var to = target(id);
                         pushNow();
@@ -451,6 +462,8 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                                 if (answer.changed === false) tell(answer.mode === "notebook" ? qsTr("Already a notebook, syncing") : qsTr("Already a PDF, syncing"));
                                 else tell(answer.mode === "notebook" ? qsTr("Converting to notebook") : qsTr("Converting to PDF"));
                                 syncNow();
+                                // a convert the server holds until the sync: what becomes of it is asked for
+                                if (answer.request) watch(String(answer.request));
                                 try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
                                 return;
                             }
@@ -468,6 +481,65 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
                         xhr.setRequestHeader("Content-Type", "application/json");
                         xhr.send(JSON.stringify({ "id": id, "to": to }));
+                    }
+
+                    // The server answers a convert before it carries it out, so one that fails afterwards would
+                    // show nowhere. The answer names the request; the server is asked what became of it once a
+                    // second while it says "held", for at most 45 times. "failed" comes with the reason, which is
+                    // shown as a notice and, until the next tap, in this entry; "done" shows nothing more.
+                    property string watched: ""
+                    property int asked: 0
+                    property bool asking: false
+                    function watch(request) {
+                        watched = request;
+                        asked = 0;
+                        asking = false;
+                        rmOutcomeTimer.restart();
+                    }
+                    function unwatch() {
+                        watched = "";
+                        asking = false;
+                        rmOutcomeTimer.stop();
+                    }
+                    function askOutcome() {
+                        if (!watched || !settings) { unwatch(); return; }
+                        if (asking) return;
+                        asked++;
+                        if (asked > 45) {
+                            console.log("rMObsidian: no outcome for " + watched + " in time");
+                            unwatch();
+                            return;
+                        }
+                        var request = watched;
+                        var xhr = new XMLHttpRequest();
+                        asking = true;
+                        xhr.onreadystatechange = function () {
+                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                            // the menu may be gone by now: then nothing here can be reached, and nothing is done
+                            try {
+                                if (request !== rmObsidianItem.watched) return;
+                                asking = false;
+                                var answer = null;
+                                try { answer = JSON.parse(xhr.responseText); } catch (e) {}
+                                if (xhr.status === 200 && answer && answer.state === "held") return;
+                                // no answer at all: asked again at the next turn
+                                if (xhr.status === 0) return;
+                                console.log("rMObsidian: outcome " + xhr.status + " " + xhr.responseText);
+                                unwatch();
+                                if (xhr.status === 200 && answer && answer.state === "failed") {
+                                    var why = answer.message ? String(answer.message) : qsTr("the server gave no reason");
+                                    if (why.length > 90) why = why.substring(0, 87) + "...";
+                                    status = why;
+                                    tell(qsTr("Not converted: ") + why);
+                                }
+                            } catch (gone) {}
+                        };
+                        xhr.open("GET", settings.url + "/api/switch/" + encodeURIComponent(request));
+                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
+                        xhr.send();
+                    }
+                    Component.onDestruction: {
+                        watched = "";
                     }
 
                     // config.qml is read when the menu opens: the "Send to vault" entries depend on it
