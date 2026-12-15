@@ -102,12 +102,12 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         return "";
                     }
 
-                    // The two entries' own icons: a page, and a picture, each with an arrow into a tray. They are
+                    // The two entries' own icons: a page, and a picture, each with a paper plane leaving it. They are
                     // drawings held in this file (SVG, 48 by 48, lines 3 wide, as the archive icons), set into the
                     // entries the way the archive icons are. Until they load, each entry shows an icon of the
                     // reMarkable's.
-                    readonly property string pdfIcon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xNCAyaDE0bDggOHYxMkgxNHoiLz48cGF0aCBkPSJNMjggMnY4aDgiLz48cGF0aCBkPSJNMjAgMTVoOSIvPjxwYXRoIGQ9Ik0yNCAyOHYxM00xOC41IDM1LjUgMjQgNDFsNS41LTUuNSIvPjxwYXRoIGQ9Ik03IDM1djloMzR2LTkiLz48L3N2Zz4="
-                    readonly property string pngIcon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjEwIiB5PSIyIiB3aWR0aD0iMjgiIGhlaWdodD0iMjAiIHJ4PSIyIi8+PHBhdGggZD0iTTE3IDhoLjAxIi8+PHBhdGggZD0iTTEyIDE5bDctNiA2IDUgNC0zIDcgNSIvPjxwYXRoIGQ9Ik0yNCAyOHYxM00xOC41IDM1LjUgMjQgNDFsNS41LTUuNSIvPjxwYXRoIGQ9Ik03IDM1djloMzR2LTkiLz48L3N2Zz4="
+                    readonly property string pdfIcon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik02IDE4aDEzbDkgOXYxOEg2eiIvPjxwYXRoIGQ9Ik0xOSAxOHY5aDkiLz48cGF0aCBkPSJNMTIgMzRoMTBNMTIgMzloMTAiLz48cGF0aCBkPSJNNDUgMyAyOCAxMGw3IDMgMyA3eiIvPjxwYXRoIGQ9Ik00NSAzIDM1IDEzIi8+PC9zdmc+"
+                    readonly property string pngIcon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjQiIHk9IjIyIiB3aWR0aD0iMjgiIGhlaWdodD0iMjMiIHJ4PSIyIi8+PHBhdGggZD0iTTExIDI5aC4wMSIvPjxwYXRoIGQ9Ik02IDQxbDctNiA2IDUgNC0zIDcgNSIvPjxwYXRoIGQ9Ik00NSAzIDI4IDEwbDcgMyAzIDd6Ii8+PHBhdGggZD0iTTQ1IDMgMzUgMTMiLz48L3N2Zz4="
                     function drawIcons() {
                         try {
                             var pdf = rmVaultPdfIcon.status === Image.Ready && rmArchiveItem.drawWith(rmVaultItem, pdfIcon);

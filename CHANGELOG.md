@@ -23,7 +23,7 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
 - **Send to vault (reMarkable menu):** two new entries under **More**, below **Send by email**, mail one document
   to the vault with one tap and no address to type: **Send to vault as PDF** and **Send to vault as PNG**, each as
   the reMarkable draws it itself. They show once `config.qml` names the vault's address in `vaultAddress`. Each has
-  its own icon, a page or a picture with an arrow into a tray, held in the menu file.
+  its own icon, a page or a picture with a paper plane leaving it, held in the menu file.
 - **Convert any document (reMarkable menu):** the switch entries read **Convert to notebook** and **Convert to
   PDF**, and show on every PDF and notebook, not only inside `Obsidian/`.
 - **Sync at once (reMarkable menu):** the reMarkable is told to sync before a convert is asked for, so the server
