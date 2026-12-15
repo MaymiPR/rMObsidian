@@ -101,6 +101,27 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                     }
                 }
 
+                // Every entry of the list that is open, as the list names it: a small object walks the list's
+                // model once and is gone again. Empty when the model cannot be walked.
+                function listed() {
+                    var out = [];
+                    try {
+                        var made = Qt.createQmlObject("import QtQuick; import QtQml; Instantiator { active: false; delegate: QtObject { property var entryId: model.id } }", rmObsidianWorker);
+                        made.model = actionHeader.explorer.entityListModel;
+                        made.active = true;
+                        for (var i = 0; i < made.count; i++) {
+                            var one = made.objectAt(i);
+                            if (one && one.entryId !== undefined && one.entryId !== null) out.push(one.entryId);
+                        }
+                        console.log("rMObsidian: the open list has " + made.count + " entries, " + out.length + " named");
+                        made.active = false;
+                        made.destroy();
+                    } catch (e) {
+                        console.log("rMObsidian: the open list was not read: " + e);
+                    }
+                    return out;
+                }
+
                 // kind is "archive" or "convert"; ids are the documents as the list names them; target is what
                 // a convert makes ("pdf" or "notebook"). False while an earlier lot is still under way.
                 function begin(kind, ids, target, address, secret) {
@@ -556,18 +577,45 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     // from config.qml, optional: the address "Send to vault" mails to
                     property string vaultAddress: ""
 
-                    // the selected documents as the list names them; none when a folder is among them
+                    // The selected documents as the list names them; none when a folder is among them. They are
+                    // read when the menu opens and when the selection's size changes. One document is the
+                    // selection's first. Several are read from the selection's own list where that can be read
+                    // as a list; where it cannot, the worker in the bar names every entry of the open list and
+                    // those the selection says it holds are taken. If not all are found, none are given, so
+                    // that nothing acts on a part of what is selected.
+                    property var chosen: []
+                    property int held: actionHeader.selection.size
+                    onHeldChanged: {
+                        chosen = pick();
+                    }
                     function ids() {
+                        return chosen;
+                    }
+                    function pick() {
                         try {
                             var sel = actionHeader.selection;
                             var n = sel.size;
                             if (n < 1 || sel.hasFolder) return [];
+                            if (n === 1) return [sel.firstSelectedId()];
                             var out = [];
+                            var how = "list";
                             var all = sel.selectedIds;
-                            for (var i = 0; all && i < all.length; i++) out.push(all[i]);
-                            if (out.length !== n) out = n === 1 ? [sel.firstSelectedId()] : [];
-                            return out;
+                            try {
+                                for (var i = 0; all && i < all.length; i++) out.push(all[i]);
+                            } catch (e1) {}
+                            if (out.length !== n) {
+                                out = [];
+                                how = "open list";
+                                var bar = worker();
+                                var listed = bar ? bar.listed() : [];
+                                for (var j = 0; j < listed.length; j++) {
+                                    if (sel.isSelected(String(listed[j]))) out.push(listed[j]);
+                                }
+                            }
+                            console.log("rMObsidian: selection of " + n + ": " + out.length + " read from the " + how + " (" + typeof all + ")");
+                            return out.length === n ? out : [];
                         } catch (e) {
+                            console.log("rMObsidian: selection not read: " + e);
                             return [];
                         }
                     }
@@ -659,6 +707,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     // config.qml is read when the menu opens: the "Send to vault" entries depend on it
                     Component.onCompleted: {
                         try { loadSettings(); } catch (e) {}
+                        chosen = pick();
                     }
 
                     Layout.fillWidth: true
