@@ -1,13 +1,15 @@
 ; rMObsidian: entries under "More" in the bar that appears when you hold a document in
-; the list. "Send to vault as PDF" and "Send to vault as PNG" sit below the reMarkable's own
-; "Send by email", for one selected document, when config.qml names the vault's address: the
-; reMarkable draws the document itself and mails it to that address, which the server puts
-; into the vault. "Archive to server" is shown for any one selected document: it leaves
-; the reMarkable and waits on the server's Archive page, where Restore brings it back.
-; "Convert to notebook" on a PDF and "Convert to PDF" on a notebook ask the server for the
-; other form; the reMarkable is told to sync first, so the server has what was just written.
-; Each leaves the hold bar when the server agrees. The server is rmfakecloud-rs
-; (github.com/MaymiPR/rmfakecloud-rs) with an Obsidian vault connected.
+; the list, for one selected document or several. "Send to vault as PDF" and "Send to vault
+; as PNG" sit below the reMarkable's own "Send by email", when config.qml names the vault's
+; address: the reMarkable draws each document itself and mails it to that address, which the
+; server puts into the vault. "Archive to server" takes the selected documents off the
+; reMarkable; they wait on the server's Archive page, where Restore brings them back.
+; "Convert to notebook" on PDFs and "Convert to PDF" on notebooks ask the server for the
+; other form, and show only when every selected document is of one kind; the reMarkable is
+; told to sync first, so the server has what was just written. Archive and convert ask the
+; server for one document after the other and close with one notice that counts them. The
+; server is rmfakecloud-rs (github.com/MaymiPR/rmfakecloud-rs) with an Obsidian vault
+; connected.
 ;
 ; For reMarkable software 3.29.1.0 only. Needs xovi with qt-resource-rebuilder.
 ; Install: copy this file to /home/root/xovi/exthome/qt-resource-rebuilder/ and restart xovi.
@@ -34,6 +36,350 @@
 ; (github.com/rmitchellscott/xovi-qmd-extensions, GPL-3.0-only).
 ; SPDX-License-Identifier: GPL-3.0-only
 
+; The More menu is made when it opens and is gone when it closes, so what outlasts a tap lives in
+; the bar that holds it: one worker that asks the server for one document after the other.
+AFFECT /qml/device/view/navigator/ActionHeader.qml
+    TRAVERSE HeaderContainer#actionHeader
+        LOCATE AFTER ALL
+        INSERT {
+            // Archives, converts or mails the documents it is given, one at a time: the next is asked for when
+            // the server has answered for the one before, for a convert it holds, when it says what became
+            // of it (asked once a second while it says "held", for at most 45 times), and for a mail, when
+            // the reMarkable's mail queue says that the one before went. One notice at the end
+            // counts them and gives the first reason of those that did not go.
+            Timer {
+                id: rmObsidianWorker
+
+                property string url: ""
+                property string token: ""
+                property string what: ""
+                property string to: ""
+                property var left: []
+                property int total: 0
+                property int good: 0
+                property int bad: 0
+                property string why: ""
+                property bool busy: false
+                property string watched: ""
+                property int asked: 0
+                property bool asking: false
+
+                // The reMarkable's own notice, in the quiet style it uses for "N items were
+                // duplicated". If that style cannot be named from here, the plain one is used.
+                function tell(text) {
+                    try {
+                        actionHeader.notificationQueue.enqueue({ "text": text, "style": Notification.Secondary });
+                    } catch (e) {
+                        try { actionHeader.notificationQueue.enqueue({ "text": text }); } catch (e2) {}
+                    }
+                }
+
+                // The reMarkable's own "Check sync" (Settings, Cloud), so that what the server changed arrives
+                // without waiting for the next sync. Skipped while a check runs, as that page does. If the
+                // checker cannot be named from here, a small object with that page's modules asks instead.
+                function syncNow() {
+                    try {
+                        if (!DocumentSync.syncChecker.running) DocumentSync.syncChecker.startCheck();
+                        return;
+                    } catch (e) {
+                        console.log("rMObsidian: no sync check from the bar: " + e);
+                    }
+                    try {
+                        var made = Qt.createQmlObject("import QtQuick; import com.remarkable; import xofm.bindings.qt; QtObject { function check() { if (!DocumentSync.syncChecker.running) DocumentSync.syncChecker.startCheck(); } }", rmObsidianWorker);
+                        made.check();
+                        made.destroy();
+                    } catch (e2) {
+                        console.log("rMObsidian: no sync check: " + e2);
+                    }
+                }
+
+                // true when every selected document is on the reMarkable (none is in the cloud only)
+                function allHere() {
+                    try {
+                        return actionHeader.selection.selectionLocalityCount(ISelectiveSync.Locality.RemoteOnly) === 0;
+                    } catch (e) {
+                        return true;
+                    }
+                }
+
+                // Every entry of the list that is open, as the list names it: a small object walks the list's
+                // model once and is gone again. Empty when the model cannot be walked.
+                function listed() {
+                    var out = [];
+                    try {
+                        var made = Qt.createQmlObject("import QtQuick; import QtQml; Instantiator { active: false; delegate: QtObject { property var entryId: model.id } }", rmObsidianWorker);
+                        made.model = actionHeader.explorer.entityListModel;
+                        made.active = true;
+                        for (var i = 0; i < made.count; i++) {
+                            var one = made.objectAt(i);
+                            if (one && one.entryId !== undefined && one.entryId !== null) out.push(one.entryId);
+                        }
+                        console.log("rMObsidian: the open list has " + made.count + " entries, " + out.length + " named");
+                        made.active = false;
+                        made.destroy();
+                    } catch (e) {
+                        console.log("rMObsidian: the open list was not read: " + e);
+                    }
+                    return out;
+                }
+
+                // kind is "archive", "convert" or "mail". For the first two, ids are the documents as the list
+                // names them, target is what a convert makes ("pdf" or "notebook"), and address and secret are
+                // the server's. For "mail", ids are what the mail queue takes for each document, target is the
+                // form ("pdf" or "png"), and missed counts the selected documents that cannot be sent, with
+                // the reason. False while an earlier lot is still under way.
+                function begin(kind, ids, target, address, secret, missed, missedWhy) {
+                    if (busy) return false;
+                    url = address;
+                    token = secret;
+                    what = kind;
+                    to = target;
+                    left = ids.slice();
+                    total = ids.length + (missed ? missed : 0);
+                    good = 0;
+                    bad = missed ? missed : 0;
+                    why = missed ? String(missedWhy) : "";
+                    busy = true;
+                    console.log("rMObsidian: " + kind + " of " + total);
+                    var form = target === "png" ? "PNG" : "PDF";
+                    if (kind === "mail") tell(total > 1 ? qsTr("Sending %1 to the vault as %2").arg(total).arg(form) : qsTr("Sending to the vault as %1").arg(form));
+                    else if (total > 1) tell(kind === "archive" ? qsTr("Archiving %1 documents").arg(total) : qsTr("Converting %1 documents").arg(total));
+                    next();
+                    return true;
+                }
+
+                function settle(went, reason) {
+                    watched = "";
+                    asking = false;
+                    mailing = false;
+                    stop();
+                    if (went) {
+                        good++;
+                    } else {
+                        bad++;
+                        if (!why) why = reason;
+                    }
+                    next();
+                }
+
+                // nothing more can go: the server is not there, or refuses the token
+                function giveUp(reason) {
+                    bad += left.length;
+                    left = [];
+                    settle(false, reason);
+                }
+
+                function next() {
+                    if (left.length === 0) { finish(); return; }
+                    var rest = left.slice();
+                    var raw = rest.shift();
+                    left = rest;
+                    if (what === "mail") mail(raw);
+                    else if (what === "archive") archive(raw);
+                    else convert(raw);
+                }
+
+                function finish() {
+                    busy = false;
+                    console.log("rMObsidian: " + what + " done: " + good + " went, " + bad + " did not: " + why);
+                    var reason = why.length > 90 ? why.substring(0, 87) + "..." : why;
+                    if (what === "mail") {
+                        if (total === 1) {
+                            if (bad) tell(qsTr("Not sent to the vault: ") + reason);
+                        } else if (bad) {
+                            tell(qsTr("%1 sent to the vault, %2 not: ").arg(good).arg(bad) + reason);
+                        } else {
+                            tell(qsTr("%1 sent to the vault").arg(good));
+                        }
+                        return;
+                    }
+                    if (what === "archive") {
+                        syncNow();
+                        if (total === 1) tell(bad ? qsTr("Not archived: ") + reason : qsTr("Archived to the server"));
+                        else if (bad) tell(qsTr("%1 archived, %2 not: ").arg(good).arg(bad) + reason);
+                        else tell(qsTr("%1 archived to the server").arg(good));
+                        return;
+                    }
+                    if (total === 1) {
+                        if (bad) tell(qsTr("Not converted: ") + reason);
+                        return;
+                    }
+                    if (bad) tell(qsTr("%1 converted, %2 not: ").arg(good).arg(bad) + reason);
+                    else tell(qsTr("%1 converted").arg(good));
+                }
+
+                function post(path, body, answered) {
+                    var xhr = new XMLHttpRequest();
+                    xhr.onreadystatechange = function () {
+                        if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                        var answer = null;
+                        try { answer = JSON.parse(xhr.responseText); } catch (e) {}
+                        console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
+                        var said = answer && answer.error ? String(answer.error) : "";
+                        if (xhr.status === 0) { giveUp(qsTr("cannot reach the server")); return; }
+                        if (xhr.status === 401) { giveUp(qsTr("the server refused the token")); return; }
+                        answered(xhr.status, answer, said);
+                    };
+                    xhr.open("POST", url + path);
+                    xhr.setRequestHeader("Authorization", "Bearer " + token);
+                    xhr.setRequestHeader("Content-Type", "application/json");
+                    xhr.send(JSON.stringify(body));
+                }
+
+                function archive(raw) {
+                    post("/api/archive", { "id": String(raw).replace(/[{}]/g, "") }, function (status, answer, said) {
+                        if (status === 200 && answer && answer.ok) settle(true, "");
+                        else if (said.indexOf("folder") >= 0) settle(false, qsTr("a folder cannot be archived"));
+                        else if (said.indexOf("not seen") >= 0) settle(false, qsTr("let it sync, then try again"));
+                        else if (status === 404 || status === 405) settle(false, qsTr("the server cannot archive"));
+                        else settle(false, qsTr("server error ") + status);
+                    });
+                }
+
+                // Before the server is asked to convert: the reMarkable is told to send what it holds, so the
+                // server need not wait to see whether something is still coming. Two ways are asked, since
+                // which of them starts a sync with nothing to retry is not known: the list's own "sync this
+                // one again", and the check.
+                function convert(raw) {
+                    try {
+                        actionHeader.explorer.retrySync(raw);
+                        console.log("rMObsidian: asked for a sync of the document");
+                    } catch (e) {
+                        console.log("rMObsidian: no sync of the document: " + e);
+                    }
+                    syncNow();
+                    // the server is asked for the form by name, so a tap repeated before the reMarkable has
+                    // synced changes nothing more
+                    post("/api/switch", { "id": String(raw).replace(/[{}]/g, ""), "to": to }, function (status, answer, said) {
+                        if (status === 200 && answer && answer.ok) {
+                            // "changed" is false when the server had switched it already: the new document
+                            // is on its way with the next sync
+                            if (total === 1) {
+                                if (answer.changed === false) tell(answer.mode === "notebook" ? qsTr("Already a notebook, syncing") : qsTr("Already a PDF, syncing"));
+                                else tell(answer.mode === "notebook" ? qsTr("Converting to notebook") : qsTr("Converting to PDF"));
+                            }
+                            syncNow();
+                            // a convert the server holds until the sync: what becomes of it is asked for
+                            if (answer.request) {
+                                watched = String(answer.request);
+                                asked = 0;
+                                asking = false;
+                                restart();
+                            } else {
+                                settle(true, "");
+                            }
+                            return;
+                        }
+                        if (said.indexOf("not seen") >= 0 || said.indexOf("does not have") >= 0) settle(false, qsTr("let it sync, then try again"));
+                        else if (said.indexOf("paused") >= 0) settle(false, qsTr("syncing is paused"));
+                        // a refusal comes with the server's reason
+                        else if (status === 422 && said) settle(false, said);
+                        else if (status === 404) settle(false, qsTr("the server does not know this document"));
+                        else settle(false, qsTr("server error ") + status);
+                    });
+                }
+
+                // The reMarkable's mail queue takes one document and drops what is handed to it while that one
+                // is drawn and sent, so each document waits for the queue to say that the one before went or
+                // failed, for at most three minutes. The queue is reached through a small object made here,
+                // which also passes its words on: if the queue's module cannot be named from the bar, making
+                // the object fails and only the vault entries say so.
+                property var mailer: null
+                property bool mailing: false
+                property int waited: 0
+                function sender() {
+                    if (mailer) return mailer;
+                    var heads = ["import xofm.modules.sendmail; import com.remarkable; ", "import com.remarkable; "];
+                    for (var i = 0; i < heads.length && !mailer; i++) {
+                        try {
+                            var made = Qt.createQmlObject("import QtQuick; " + heads[i] + "QtObject { id: post; signal went(string message); signal failed(string message); function ready() { return !!SendMail; } function send(options) { SendMail.enqueue(options); } property var ears: Connections { target: SendMail; function onSuccess(message) { post.went(message); } function onFailure(message) { post.failed(message); } function onAttachmentTooLarge(message) { post.failed(message); } } }", rmObsidianWorker);
+                            if (made && made.ready()) {
+                                made.went.connect(function (message) { rmObsidianWorker.mailed(true, message); });
+                                made.failed.connect(function (message) { rmObsidianWorker.mailed(false, message); });
+                                mailer = made;
+                            }
+                        } catch (e) {
+                            console.log("rMObsidian: no mail queue (" + i + "): " + e);
+                        }
+                    }
+                    return mailer;
+                }
+                function mail(options) {
+                    var queue = sender();
+                    if (!queue) { giveUp(qsTr("cannot send from here")); return; }
+                    try {
+                        mailing = true;
+                        waited = 0;
+                        queue.send(options);
+                        restart();
+                    } catch (e) {
+                        console.log("rMObsidian: not sent: " + e);
+                        settle(false, qsTr("cannot send from here"));
+                    }
+                }
+                function mailed(went, message) {
+                    console.log("rMObsidian: the mail queue says " + (went ? "sent" : "not sent") + ": " + message + (mailing ? "" : " (not one of these)"));
+                    if (!mailing) return;
+                    settle(went, String(message));
+                }
+                function mailTick() {
+                    if (!mailing) { stop(); return; }
+                    waited++;
+                    if (waited > 180) {
+                        console.log("rMObsidian: the mail queue said nothing in time");
+                        settle(false, qsTr("the reMarkable did not say whether it went"));
+                    }
+                }
+
+                function askOutcome() {
+                    if (!watched) { stop(); return; }
+                    if (asking) return;
+                    asked++;
+                    if (asked > 45) {
+                        console.log("rMObsidian: no outcome for " + watched + " in time");
+                        settle(false, qsTr("the server did not say what became of it"));
+                        return;
+                    }
+                    var request = watched;
+                    var xhr = new XMLHttpRequest();
+                    asking = true;
+                    xhr.onreadystatechange = function () {
+                        if (xhr.readyState !== XMLHttpRequest.DONE) return;
+                        // the bar may be gone by now: then nothing here can be reached, and nothing is done
+                        try {
+                            if (request !== rmObsidianWorker.watched) return;
+                            asking = false;
+                            var answer = null;
+                            try { answer = JSON.parse(xhr.responseText); } catch (e) {}
+                            if (xhr.status === 200 && answer && answer.state === "held") return;
+                            // no answer at all: asked again at the next turn
+                            if (xhr.status === 0) return;
+                            console.log("rMObsidian: outcome " + xhr.status + " " + xhr.responseText);
+                            if (xhr.status === 200 && answer && answer.state === "failed") settle(false, answer.message ? String(answer.message) : qsTr("the server gave no reason"));
+                            else if (xhr.status === 200 && answer && answer.state === "done") settle(true, "");
+                            else settle(false, qsTr("server error ") + xhr.status);
+                        } catch (gone) {}
+                    };
+                    xhr.open("GET", url + "/api/switch/" + encodeURIComponent(request));
+                    xhr.setRequestHeader("Authorization", "Bearer " + token);
+                    xhr.send();
+                }
+
+                interval: 1000
+                repeat: true
+                onTriggered: {
+                    if (what === "mail") mailTick();
+                    else askOutcome();
+                }
+                Component.onDestruction: {
+                    watched = "";
+                    left = [];
+                }
+            }
+        }
+    END TRAVERSE
+END AFFECT
+
 AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
     ; brings Library (folders and names) and Document (file types) into reach
     IMPORT xofm.libs.library 1.0
@@ -44,44 +390,40 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
             INSERT {
                 // "Send to vault as PDF" and "as PNG": the reMarkable draws the document itself, exactly as it
                 // shows it, and mails it to the vault's address, as "Send by email" does with an address typed
-                // in and that format chosen. The server takes mail to that address into the vault. Shown where
-                // "Send by email" is (one document that is on the reMarkable) once config.qml names the address.
+                // in and that format chosen. The server takes mail to that address into the vault. Shown once
+                // config.qml names the address: for one document where "Send by email" is, for several when
+                // none is a folder and all are on the reMarkable. Each document goes as a mail of its own.
                 ArkControls.FoldoutItem {
                     id: rmVaultItem
 
                     property string status: ""
-                    property var mailer: null
-
-                    // The reMarkable's mail queue, reached through a small object made here: if its module cannot
-                    // be named from this menu, making the object fails and only these entries say so.
-                    function sender() {
-                        if (mailer) return mailer;
-                        var heads = ["import xofm.modules.sendmail; import com.remarkable; ", "import com.remarkable; "];
-                        for (var i = 0; i < heads.length && !mailer; i++) {
-                            try {
-                                var made = Qt.createQmlObject("import QtQuick; " + heads[i] + "QtObject { function ready() { return !!SendMail; } function send(options) { SendMail.enqueue(options); } }", rmVaultItem);
-                                if (made && made.ready()) mailer = made;
-                            } catch (e) {
-                                console.log("rMObsidian: no mail queue (" + i + "): " + e);
-                            }
-                        }
-                        return mailer;
+                    // true where the entries show
+                    function shown() {
+                        if (rmObsidianItem.vaultAddress === "") return false;
+                        var n = rmObsidianItem.ids().length;
+                        if (n === 1) return emailFoldoutItem.visible;
+                        if (n < 2) return false;
+                        var worker = rmObsidianItem.worker();
+                        return worker ? worker.allHere() : true;
                     }
 
-                    // sends the held document as "pdf" or "png"; answers what the entry shows, "" when it went
+                    // hands the held documents to the worker in the bar, which mails them one after the other as
+                    // "pdf" or "png"; answers what the entry shows, "" when it took them
                     function send(format) {
-                        var id = rmObsidianItem.selectedId();
-                        if (!id) return qsTr("Select one document");
+                        var ids = rmObsidianItem.ids();
+                        if (!ids.length) return qsTr("Select a document");
                         if (!rmObsidianItem.vaultAddress) return qsTr("Check config.qml");
-                        var entry = null;
-                        try { entry = Library.entryForId(id); } catch (e) {}
-                        if (!entry) return qsTr("Cannot read the document");
-                        if (entry.lockedByPassword) return qsTr("Locked: use Send by email");
-                        var queue = sender();
-                        if (!queue) return qsTr("Cannot send from here");
-                        try {
+                        var bar = rmObsidianItem.worker();
+                        if (!bar) return qsTr("Cannot start from here");
+                        var jobs = [];
+                        var why = "";
+                        for (var i = 0; i < ids.length; i++) {
+                            var entry = null;
+                            try { entry = Library.entryForId(rmObsidianItem.plain(ids[i])); } catch (e) {}
+                            if (!entry) { if (!why) why = qsTr("Cannot read the document"); continue; }
+                            if (entry.lockedByPassword) { if (!why) why = qsTr("Locked: use Send by email"); continue; }
                             // what "Send by email" sends for a whole document, with no name or message
-                            queue.send({
+                            jobs.push({
                                 "id": entry.id,
                                 "recipients": rmObsidianItem.vaultAddress,
                                 "filename": "",
@@ -92,12 +434,9 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                                 "keepPassword": true,
                                 "orientation": entry.orientation
                             });
-                        } catch (e2) {
-                            console.log("rMObsidian: not sent: " + e2);
-                            return qsTr("Cannot send from here");
                         }
-                        console.log("rMObsidian: sent to the vault as " + format);
-                        rmObsidianItem.tell(format === "png" ? qsTr("Sending to the vault as PNG") : qsTr("Sending to the vault as PDF"));
+                        if (!jobs.length) return why;
+                        if (!bar.begin("mail", jobs, format, "", "", ids.length - jobs.length, why)) return qsTr("Still busy with the last ones");
                         try { actionHeader.cancel(); } catch (e3) {}      // leave the hold bar
                         return "";
                     }
@@ -122,7 +461,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     }
 
                     Layout.fillWidth: true
-                    visible: rmObsidianItem.vaultAddress !== "" && emailFoldoutItem.visible
+                    visible: shown()
                     label: status ? status : qsTr("Send to vault as PDF")
                     iconSource: "qrc:/ark/icons/file_pdf"
                     onClicked: {
@@ -176,48 +515,15 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
 
             LOCATE AFTER ALL
             INSERT {
-                // "Archive to server": any one document, into rmfakecloud's Archive. It comes below the
+                // "Archive to server": the selected documents, into rmfakecloud's Archive. It comes below the
                 // reMarkable's own archive entries, which are the last of its entries.
                 ArkControls.FoldoutItem {
                     id: rmArchiveItem
 
                     property string status: ""
-                    property bool busy: false
 
                     function activate() {
-                        var id = rmObsidianItem.selectedId();
-                        if (busy) return;
-                        if (!id) { status = qsTr("Select one document"); return; }
-                        if (!rmObsidianItem.loadSettings()) { status = qsTr("Check config.qml"); return; }
-                        busy = true;
-                        status = qsTr("Archiving...");
-                        var settings = rmObsidianItem.settings;
-                        var xhr = new XMLHttpRequest();
-                        xhr.onreadystatechange = function () {
-                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
-                            busy = false;
-                            var answer = null;
-                            try { answer = JSON.parse(xhr.responseText); } catch (e) {}
-                            console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
-                            if (xhr.status === 200 && answer && answer.ok) {
-                                status = "";
-                                rmObsidianItem.tell(qsTr("Archived to the server"));
-                                rmObsidianItem.syncNow();
-                                try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
-                                return;
-                            }
-                            var said = answer && answer.error ? String(answer.error) : "";
-                            if (xhr.status === 0) status = qsTr("Cannot reach the server");
-                            else if (xhr.status === 401) status = qsTr("The server refused the token");
-                            else if (said.indexOf("folder") >= 0) status = qsTr("A folder cannot be archived");
-                            else if (said.indexOf("not seen") >= 0) status = qsTr("Let it sync, then try again");
-                            else if (xhr.status === 404 || xhr.status === 405) status = qsTr("The server cannot archive");
-                            else status = qsTr("Server error ") + xhr.status;
-                        };
-                        xhr.open("POST", settings.url + "/api/archive");
-                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
-                        xhr.setRequestHeader("Content-Type", "application/json");
-                        xhr.send(JSON.stringify({ "id": id }));
+                        status = rmObsidianItem.start("archive", "");
                     }
 
                     // The two archive entries get icons that say where things go: a cloud with an arrow for the
@@ -271,7 +577,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     }
 
                     Layout.fillWidth: true
-                    visible: rmObsidianItem.selectedId() !== ""
+                    visible: rmObsidianItem.ids().length > 0
                     label: status ? status : qsTr("Archive to server")
                     iconSource: archiveIcon
                     onClicked: activate()
@@ -307,100 +613,92 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                     visible: rmObsidianItem.visible
                 }
 
-                // asks for a held convert's outcome; it stops with the menu
-                Timer {
-                    id: rmOutcomeTimer
-                    interval: 1000
-                    repeat: true
-                    onTriggered: {
-                        rmObsidianItem.askOutcome();
-                    }
-                }
-
                 ArkControls.FoldoutItem {
                     id: rmObsidianItem
 
                     property string status: ""
                     property var settings: null
-                    property bool busy: false
                     // from config.qml, optional: the address "Send to vault" mails to
                     property string vaultAddress: ""
 
-                    // the one selected document's id, or ""
-                    function selectedId() {
+                    // The selected documents as the list names them; none when a folder is among them. They are
+                    // read when the menu opens and when the selection's size changes. One document is the
+                    // selection's first. Several are read from the selection's own list where that can be read
+                    // as a list; where it cannot, the worker in the bar names every entry of the open list and
+                    // those the selection says it holds are taken. If not all are found, none are given, so
+                    // that nothing acts on a part of what is selected.
+                    property var chosen: []
+                    property int held: actionHeader.selection.size
+                    onHeldChanged: {
+                        chosen = pick();
+                    }
+                    function ids() {
+                        return chosen;
+                    }
+                    function pick() {
                         try {
                             var sel = actionHeader.selection;
-                            if (sel.size !== 1) return "";
-                            return String(sel.firstSelectedId()).replace(/[{}]/g, "");
+                            var n = sel.size;
+                            if (n < 1 || sel.hasFolder) return [];
+                            if (n === 1) return [sel.firstSelectedId()];
+                            var out = [];
+                            var how = "list";
+                            var all = sel.selectedIds;
+                            try {
+                                for (var i = 0; all && i < all.length; i++) out.push(all[i]);
+                            } catch (e1) {}
+                            if (out.length !== n) {
+                                out = [];
+                                how = "open list";
+                                var bar = worker();
+                                var listed = bar ? bar.listed() : [];
+                                for (var j = 0; j < listed.length; j++) {
+                                    if (sel.isSelected(String(listed[j]))) out.push(listed[j]);
+                                }
+                            }
+                            console.log("rMObsidian: selection of " + n + ": " + out.length + " read from the " + how + " (" + typeof all + ")");
+                            return out.length === n ? out : [];
+                        } catch (e) {
+                            console.log("rMObsidian: selection not read: " + e);
+                            return [];
+                        }
+                    }
+
+                    // a document's id without the braces the list may put around it
+                    function plain(id) {
+                        return String(id).replace(/[{}]/g, "");
+                    }
+
+                    // the worker in the bar, which outlasts this menu; null when it cannot be reached
+                    function worker() {
+                        try {
+                            return rmObsidianWorker;
+                        } catch (e) {
+                            return null;
+                        }
+                    }
+
+                    // "notebook" or "pdf" when every selected document is that, which the server can turn into
+                    // the other; "" for none, a mixed selection, an ebook, and when a type cannot be read
+                    function kind() {
+                        var list = ids();
+                        var found = "";
+                        try {
+                            for (var i = 0; i < list.length; i++) {
+                                var entry = Library.entryForId(plain(list[i]));
+                                if (!entry) return "";
+                                var k = entry.fileType === Document.Notebook ? "notebook" : (entry.fileType === Document.Pdf ? "pdf" : "");
+                                if (!k || (found && k !== found)) return "";
+                                found = k;
+                            }
                         } catch (e) {
                             return "";
                         }
+                        return found;
                     }
 
-                    // true for a PDF or a notebook, which the server can turn into the other; false for a folder,
-                    // an ebook, and when the type cannot be read
-                    function switchable(id) {
-                        try {
-                            if (actionHeader.selection.hasFolder) return false;
-                            var entry = Library.entryForId(id);
-                            return !!entry && (entry.fileType === Document.Notebook || entry.fileType === Document.Pdf);
-                        } catch (e) {
-                            return false;
-                        }
-                    }
-
-                    // where the convert entry shows: on any PDF or notebook
-                    function shown(id) {
-                        if (!id) return false;
-                        return switchable(id);
-                    }
-
-                    // Before the server is asked to convert: the reMarkable is told to send what it holds, so the
-                    // server need not wait to see whether something is still coming. Two ways are asked, since
-                    // which of them starts a sync with nothing to retry is not known: the list's own "sync this
-                    // one again", and the check below.
-                    function pushNow() {
-                        try {
-                            actionHeader.explorer.retrySync(actionHeader.selection.firstSelectedId());
-                            console.log("rMObsidian: asked for a sync of the document");
-                        } catch (e) {
-                            console.log("rMObsidian: no sync of the document: " + e);
-                        }
-                        syncNow();
-                    }
-
-                    // The reMarkable's own "Check sync" (Settings, Cloud), so that what the server changed arrives
-                    // without waiting for the next sync. Skipped while a check runs, as that page does. If the
-                    // checker cannot be named from this menu, a small object with that page's modules asks instead.
-                    function syncNow() {
-                        try {
-                            if (!DocumentSync.syncChecker.running) DocumentSync.syncChecker.startCheck();
-                            return;
-                        } catch (e) {
-                            console.log("rMObsidian: no sync check from the menu: " + e);
-                        }
-                        try {
-                            var made = Qt.createQmlObject("import QtQuick; import com.remarkable; import xofm.bindings.qt; QtObject { function check() { if (!DocumentSync.syncChecker.running) DocumentSync.syncChecker.startCheck(); } }", rmObsidianItem);
-                            made.check();
-                        } catch (e2) {
-                            console.log("rMObsidian: no sync check: " + e2);
-                        }
-                    }
-
-                    // "notebook", "pdf", or "" when the type cannot be read
-                    function kind(id) {
-                        try {
-                            var entry = Library.entryForId(id);
-                            if (entry) return entry.fileType === Document.Notebook ? "notebook" : "pdf";
-                        } catch (e) {}
-                        return "";
-                    }
-
-                    function caption(id) {
-                        var k = kind(id);
-                        if (k === "notebook") return qsTr("Convert to PDF");
-                        if (k === "pdf") return qsTr("Convert to notebook");
-                        return qsTr("Convert");
+                    function caption() {
+                        return kind() === "notebook" ? qsTr("Convert to PDF") : qsTr("Convert to notebook");
                     }
 
                     function loadSettings() {
@@ -428,130 +726,39 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         }
                     }
 
-                    // what the held document becomes: the server is asked for it by name, so a tap repeated before
-                    // the reMarkable has synced changes nothing more. "toggle" (the other one, as the server finds
-                    // it) only when the type cannot be read.
-                    function target(id) {
-                        var k = kind(id);
-                        if (k === "notebook") return "pdf";
-                        if (k === "pdf") return "notebook";
-                        return "toggle";
+                    // Hands the selected documents to the worker and leaves the hold bar; answers what the entry
+                    // shows when it could not. what is "archive" or "convert"; to is the form a convert makes.
+                    function start(what, to) {
+                        var list = ids();
+                        if (!list.length) return qsTr("Select a document");
+                        if (!loadSettings()) return qsTr("Check config.qml");
+                        var bar = worker();
+                        if (!bar) {
+                            console.log("rMObsidian: no worker in the bar");
+                            return qsTr("Cannot start from here");
+                        }
+                        if (!bar.begin(what, list, to, String(settings.url), String(settings.token))) return qsTr("Still busy with the last ones");
+                        try { actionHeader.cancel(); } catch (e) {}      // leave the hold bar
+                        return "";
                     }
 
                     function activate() {
-                        var id = selectedId();
-                        if (busy) return;
-                        if (!id) { status = qsTr("Select one document"); return; }
-                        if (!loadSettings()) { status = qsTr("Check config.qml"); return; }
-                        busy = true;
-                        unwatch();
-                        status = qsTr("Converting...");
-                        var to = target(id);
-                        pushNow();
-                        var xhr = new XMLHttpRequest();
-                        xhr.onreadystatechange = function () {
-                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
-                            busy = false;
-                            var answer = null;
-                            try { answer = JSON.parse(xhr.responseText); } catch (e) {}
-                            console.log("rMObsidian: " + xhr.status + " " + xhr.responseText);
-                            if (xhr.status === 200 && answer && answer.ok) {
-                                status = "";
-                                // "changed" is false when the server had switched it already: the new document
-                                // is on its way with the next sync
-                                if (answer.changed === false) tell(answer.mode === "notebook" ? qsTr("Already a notebook, syncing") : qsTr("Already a PDF, syncing"));
-                                else tell(answer.mode === "notebook" ? qsTr("Converting to notebook") : qsTr("Converting to PDF"));
-                                syncNow();
-                                // a convert the server holds until the sync: what becomes of it is asked for
-                                if (answer.request) watch(String(answer.request));
-                                try { actionHeader.cancel(); } catch (e2) {}      // leave the hold bar
-                                return;
-                            }
-                            var said = answer && answer.error ? String(answer.error) : "";
-                            if (xhr.status === 0) status = qsTr("Cannot reach the server");
-                            else if (xhr.status === 401) status = qsTr("The server refused the token");
-                            else if (said.indexOf("not seen") >= 0 || said.indexOf("does not have") >= 0) status = qsTr("Let it sync, then try again");
-                            else if (said.indexOf("paused") >= 0) status = qsTr("Syncing is paused");
-                            // a refusal comes with the server's reason
-                            else if (xhr.status === 422 && said) status = said.length > 70 ? said.substring(0, 67) + "..." : said;
-                            else if (xhr.status === 404) status = qsTr("The server does not know this document");
-                            else status = qsTr("Server error ") + xhr.status;
-                        };
-                        xhr.open("POST", settings.url + "/api/switch");
-                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
-                        xhr.setRequestHeader("Content-Type", "application/json");
-                        xhr.send(JSON.stringify({ "id": id, "to": to }));
-                    }
-
-                    // The server answers a convert before it carries it out, so one that fails afterwards would
-                    // show nowhere. The answer names the request; the server is asked what became of it once a
-                    // second while it says "held", for at most 45 times. "failed" comes with the reason, which is
-                    // shown as a notice and, until the next tap, in this entry; "done" shows nothing more.
-                    property string watched: ""
-                    property int asked: 0
-                    property bool asking: false
-                    function watch(request) {
-                        watched = request;
-                        asked = 0;
-                        asking = false;
-                        rmOutcomeTimer.restart();
-                    }
-                    function unwatch() {
-                        watched = "";
-                        asking = false;
-                        rmOutcomeTimer.stop();
-                    }
-                    function askOutcome() {
-                        if (!watched || !settings) { unwatch(); return; }
-                        if (asking) return;
-                        asked++;
-                        if (asked > 45) {
-                            console.log("rMObsidian: no outcome for " + watched + " in time");
-                            unwatch();
-                            return;
-                        }
-                        var request = watched;
-                        var xhr = new XMLHttpRequest();
-                        asking = true;
-                        xhr.onreadystatechange = function () {
-                            if (xhr.readyState !== XMLHttpRequest.DONE) return;
-                            // the menu may be gone by now: then nothing here can be reached, and nothing is done
-                            try {
-                                if (request !== rmObsidianItem.watched) return;
-                                asking = false;
-                                var answer = null;
-                                try { answer = JSON.parse(xhr.responseText); } catch (e) {}
-                                if (xhr.status === 200 && answer && answer.state === "held") return;
-                                // no answer at all: asked again at the next turn
-                                if (xhr.status === 0) return;
-                                console.log("rMObsidian: outcome " + xhr.status + " " + xhr.responseText);
-                                unwatch();
-                                if (xhr.status === 200 && answer && answer.state === "failed") {
-                                    var why = answer.message ? String(answer.message) : qsTr("the server gave no reason");
-                                    if (why.length > 90) why = why.substring(0, 87) + "...";
-                                    status = why;
-                                    tell(qsTr("Not converted: ") + why);
-                                }
-                            } catch (gone) {}
-                        };
-                        xhr.open("GET", settings.url + "/api/switch/" + encodeURIComponent(request));
-                        xhr.setRequestHeader("Authorization", "Bearer " + settings.token);
-                        xhr.send();
-                    }
-                    Component.onDestruction: {
-                        watched = "";
+                        var k = kind();
+                        if (!k) { status = qsTr("Select documents of one kind"); return; }
+                        status = start("convert", k === "notebook" ? "pdf" : "notebook");
                     }
 
                     // config.qml is read when the menu opens: the "Send to vault" entries depend on it
                     Component.onCompleted: {
                         try { loadSettings(); } catch (e) {}
+                        chosen = pick();
                     }
 
                     Layout.fillWidth: true
-                    visible: shown(selectedId())
-                    label: status ? status : caption(selectedId())
-                    // the icon shows what the document turns into; both are the reMarkable's own icons
-                    iconSource: kind(selectedId()) === "notebook" ? "qrc:/ark/icons/file_pdf" : "qrc:/ark/icons/notebook"
+                    visible: kind() !== ""
+                    label: status ? status : caption()
+                    // the icon shows what the documents turn into; both are the reMarkable's own icons
+                    iconSource: kind() === "notebook" ? "qrc:/ark/icons/file_pdf" : "qrc:/ark/icons/notebook"
                     onClicked: activate()
                 }
             }
