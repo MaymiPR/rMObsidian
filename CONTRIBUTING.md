@@ -72,7 +72,9 @@ list, which the server answers in the status file. The reMarkable part calls the
 cannot be read), and `POST <url>/api/archive` with `{"id"}`. `<url>` is the server's address followed by
 `/obsidian`. Before it asks for a switch it tells the reMarkable to sync (the list's own retry for that document,
 and the sync check), and after an answer that agrees it starts the sync check again. A refusal is answered with 422
-and its reason, which the entry shows. The **Send to vault** entries make no request of their own: they put the
+and its reason, which the entry shows. A switch the server holds until the sync is answered with a `request`; the
+menu then asks `GET <url>/api/switch/<request>` once a second while the answer's `state` is `held`, and shows the
+`message` of a `failed` one. The **Send to vault** entries make no request of their own: they put the
 document into the reMarkable's mail queue as a PDF or as PNG images for the address `vaultAddress`, and the
 reMarkable posts the mail to the server as it does for **Send by email**.
 
@@ -88,7 +90,7 @@ and `plugin/package-lock.json`. The tag is the bare version.
 | Plugin id | `rmobsidian` |
 | Files in the vault | `reMarkable/rMObsidian settings.json`, `reMarkable/rMObsidian status.json`, the folder `reMarkable/`, `reMarkable/Trash/` |
 | Folders on the reMarkable | `Obsidian/`, `Obsidian/Archive/` |
-| API the reMarkable part calls | `GET /api/health`, `POST /api/switch`, `POST /api/archive` below the address in `config.qml`, with a bearer token |
+| API the reMarkable part calls | `GET /api/health`, `POST /api/switch`, `GET /api/switch/<request>`, `POST /api/archive` below the address in `config.qml`, with a bearer token |
 | reMarkable settings file | `/home/root/.config/rmobsidian/config.qml` with `url` and `token`, and optionally `vaultAddress`; the icons `archive-cloud.svg` and `archive-server.svg` beside it |
 
 The image `ghcr.io/maymipr/rmobsidian`, its state folder and its settings belonged to the rMObsidian Server, which is

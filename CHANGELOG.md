@@ -31,6 +31,9 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
 - **Clearer answers (reMarkable menu):** the convert entries say "Let it sync, then try again" when the server has
   not seen the document yet, "Syncing is paused" while everything is paused, and the server's own reason when it
   refuses, where all read "Not a note sent from Obsidian" before.
+- **A convert that fails says so (reMarkable menu):** the server carries a convert out after it has answered, so one
+  that failed then showed nothing. The menu now asks the server what became of it and shows the reason as a notice
+  and in the entry.
 - **Order of the menu (reMarkable menu):** the sending entries come first, then the archive entries, then the
   convert entry, each group below a divider. The entry that archives reads **Archive to server**.
 - **Notebooks in the vault (Server):** notebooks in chosen reMarkable folders become notes, with typed text as Markdown

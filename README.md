@@ -91,7 +91,7 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt`, and its files carry Gi
   menu and the command palette. Each entry asks for what the document becomes, so a second tap changes nothing more.
   The reMarkable is told to sync before the server is asked and again when it agrees, so the server has what was
   just written and the new document does not wait for the next sync. When the server refuses, the entry shows its
-  reason.
+  reason; when a convert fails after the server agreed, a notice says why.
 
   <img src="docs/screenshots/remarkable-more.png" alt="The More menu on the reMarkable, with the convert entry below a divider" width="420">
 
