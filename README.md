@@ -54,6 +54,10 @@ the maintainer's own devices before it is published; the [compatibility table](#
   in fonts with the reMarkable's own widths. What you write on them is shown at the end of the same note.
 - **A note as a notebook.** One tap under **More** swaps a sent PDF for a notebook holding the note's text, so you
   can type on the reMarkable; edits go both ways, and one more tap turns it back.
+- **Any document, either form.** **Convert to notebook** and **Convert to PDF** under **More** switch any PDF or
+  notebook on the reMarkable, not only notes from the vault; nothing written on either form is lost.
+- **Straight into the vault.** **Send to vault as PDF** or **as PNG** under **More** puts a document into the vault's
+  `Inbox/reMarkable/` with one tap, drawn by the reMarkable itself. Several selected documents go at once.
 - **Changed in both places.** When a note changes on the reMarkable and in Obsidian before the two could sync, you
   choose: be asked every time with both versions side by side, or have edits in different places joined.
 - **Nothing is deleted behind your back.** Removals go to a trash on each side, a mass removal waits for your
@@ -70,9 +74,9 @@ step with its check; in short:
 
 1. **Server.** In rmfakecloud-rs's web app, **Integrations**, **Add integration**, **Obsidian vault**: paste
    LiveSync's setup URI. Then choose the folders to sync on the Obsidian page that opens.
-2. **reMarkable.** On that page, **Switching on the reMarkable** hands over `config.qml` and the commands that put
-   it on the reMarkable together with `rmobsidian-3.29.qmd` from this repository's
-   [releases](https://github.com/MaymiPR/rMObsidian/releases). Restart the mods.
+2. **reMarkable.** On that page, **Switch notes on the reMarkable**: with the tablet linked to the server,
+   **Install Send to vault** puts the menu entries on it with one button. Otherwise **Download the files** gives
+   `config.qml` and `rmobsidian-3.29.qmd`, with the commands that copy them to the reMarkable. Restart the mods.
 3. **Plugin (optional).** Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) in Obsidian, add
    `MaymiPR/rMObsidian` as a beta plugin and enable it. It shows the same settings inside Obsidian.
 

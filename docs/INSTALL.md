@@ -52,16 +52,20 @@ under **More** are one file, `rmobsidian-3.29.qmd`, with a settings file that ho
 token. They work together with the server's own Home cloud patch, which rmfakecloud-rs installs on the reMarkable
 when the tablet is linked and which holds **Archive to server**; without it they say **Install the cloud patches**.
 
-1. On the Obsidian page, open **Switching on the reMarkable** and choose **Download config.qml**. The file lands in
-   the downloads folder. The token in `config.qml` is made for the menu only; making a new file stops the old one.
-2. Download `rmobsidian-3.29.qmd` from the newest of this repository's
-   [releases](https://github.com/MaymiPR/rMObsidian/releases), under **Assets**, into the same folder.
+A tablet linked to the server (rmfakecloud-rs, **Devices**, **Link**) needs no commands: on the Obsidian page, open
+**Switch notes on the reMarkable** and choose **Install Send to vault**. The server writes both files with a new token
+and shows the installed version. Without the link:
+
+1. On the Obsidian page, open **Switch notes on the reMarkable** and choose **Download the files**. `config.qml` and
+   `rmobsidian-3.29.qmd`, at the commit the server is made for, land in the downloads folder. The token in
+   `config.qml` is made for the menu only; making a new file stops the old one. The same file is also in this
+   repository's [releases](https://github.com/MaymiPR/rMObsidian/releases), under **Assets**.
+2. Open a terminal in the folder the files are in.
 3. Give the page the reMarkable's address (`10.11.99.1` over the USB cable) and copy the commands it shows. They run
    in a terminal on this computer and ask for the reMarkable's SSH password, which the reMarkable shows under
    **Settings**, **Help**, **About**, **Copyrights and licenses**:
 
    ```sh
-   cd ~/Downloads
    ssh root@10.11.99.1 "mkdir -p /home/root/.config/rmobsidian /home/root/xovi/exthome/qt-resource-rebuilder"
    scp config.qml rmobsidian-3.29.qmd root@10.11.99.1:/tmp/
    ssh root@10.11.99.1 "cd /tmp && mv config.qml /home/root/.config/rmobsidian/ && chmod 600 /home/root/.config/rmobsidian/config.qml && mv rmobsidian-3.29.qmd /home/root/xovi/exthome/qt-resource-rebuilder/"
@@ -81,7 +85,7 @@ the address the server takes mail for the vault at, brings the two **Send to vau
 
 **Check:** hold a document inside `Obsidian/` in the reMarkable's file list and open **More**: below a divider it
 shows **Convert to notebook**. Tap it; after the next sync the document is a notebook holding the note's text, and the
-**Switching on the reMarkable** page says when the reMarkable last asked.
+**Switch notes on the reMarkable** page says when the reMarkable last asked.
 
 ## Step 4 `[computer]` The plugin (optional)
 
