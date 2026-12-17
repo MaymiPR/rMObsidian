@@ -119,8 +119,6 @@ jobs:
           name: remarkable
           path: |
             remarkable/rmobsidian-3.29.qmd
-            remarkable/archive-cloud.svg
-            remarkable/archive-server.svg
           if-no-files-found: error
 
   release:

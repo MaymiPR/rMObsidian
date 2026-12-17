@@ -38,6 +38,11 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
   **Send to vault as PNG** and **Archive to server** take all of them, and **Convert to PDF** or **Convert to
   notebook** shows when every selected document is of one kind. The server is asked for one document after the
   other; one notice at the end counts them and gives the reason for any that did not go.
+- **Archive to server moves to the server's patch (reMarkable menu):** the entry that archives is no longer this
+  project's. It is part of the Home cloud patch that rmfakecloud-rs installs on the reMarkable, and the two icon
+  files `archive-cloud.svg` and `archive-server.svg` are gone from this repository and its releases. **Send to
+  vault** and **Convert** stay here, work together with that patch, and say **Install the cloud patches** without
+  it.
 - **Order of the menu (reMarkable menu):** the sending entries come first, then the archive entries, then the
   convert entry, each group below a divider. The entry that archives reads **Archive to server**.
 - **Notebooks in the vault (Server):** notebooks in chosen reMarkable folders become notes, with typed text as Markdown
