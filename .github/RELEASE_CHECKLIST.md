@@ -35,7 +35,7 @@ STANDARDS.md.
 ## After
 
 - [ ] The release page is not a draft; its title is the version; it holds `main.js`, `manifest.json`, `styles.css`,
-  `rmobsidian-3.29.qmd`, `archive-cloud.svg`, `archive-server.svg` and `SHA256SUMS.txt`; the notes are the CHANGELOG
+  `rmobsidian-3.29.qmd` and `SHA256SUMS.txt`; the notes are the CHANGELOG
   section plus the footer.
 - [ ] BRAT installs the plugin from the release on a desktop and on a phone.
 - [ ] One file downloaded on another machine; its digest equals its line in `SHA256SUMS.txt`;

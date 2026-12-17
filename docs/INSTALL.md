@@ -47,13 +47,13 @@ notebook of a chosen reMarkable folder appears in the vault under `reMarkable/`.
 
 ## Step 3 `[computer]` The entries in the reMarkable's menu
 
-The entries **Send to vault as PDF**, **Send to vault as PNG**, **Archive to server**, **Convert to notebook**
-and **Convert to PDF** under **More**
-are one file, `rmobsidian-3.29.qmd`, with a settings file that holds the server's address and a token.
+The entries **Send to vault as PDF**, **Send to vault as PNG**, **Convert to notebook** and **Convert to PDF**
+under **More** are one file, `rmobsidian-3.29.qmd`, with a settings file that holds the server's address and a
+token. They work together with the server's own Home cloud patch, which rmfakecloud-rs installs on the reMarkable
+when the tablet is linked and which holds **Archive to server**; without it they say **Install the cloud patches**.
 
-1. On the Obsidian page, open **Switching on the reMarkable** and choose **Download config.qml**. The file and the
-   two icons `archive-cloud.svg` and `archive-server.svg` land in the downloads folder. The token in `config.qml` is
-   made for the menu only; making a new file stops the old one.
+1. On the Obsidian page, open **Switching on the reMarkable** and choose **Download config.qml**. The file lands in
+   the downloads folder. The token in `config.qml` is made for the menu only; making a new file stops the old one.
 2. Download `rmobsidian-3.29.qmd` from the newest of this repository's
    [releases](https://github.com/MaymiPR/rMObsidian/releases), under **Assets**, into the same folder.
 3. Give the page the reMarkable's address (`10.11.99.1` over the USB cable) and copy the commands it shows. They run
@@ -63,15 +63,15 @@ are one file, `rmobsidian-3.29.qmd`, with a settings file that holds the server'
    ```sh
    cd ~/Downloads
    ssh root@10.11.99.1 "mkdir -p /home/root/.config/rmobsidian /home/root/xovi/exthome/qt-resource-rebuilder"
-   scp config.qml archive-cloud.svg archive-server.svg rmobsidian-3.29.qmd root@10.11.99.1:/tmp/
-   ssh root@10.11.99.1 "cd /tmp && mv config.qml archive-cloud.svg archive-server.svg /home/root/.config/rmobsidian/ && chmod 600 /home/root/.config/rmobsidian/config.qml && mv rmobsidian-3.29.qmd /home/root/xovi/exthome/qt-resource-rebuilder/"
+   scp config.qml rmobsidian-3.29.qmd root@10.11.99.1:/tmp/
+   ssh root@10.11.99.1 "cd /tmp && mv config.qml /home/root/.config/rmobsidian/ && chmod 600 /home/root/.config/rmobsidian/config.qml && mv rmobsidian-3.29.qmd /home/root/xovi/exthome/qt-resource-rebuilder/"
    ```
 
    - [`ssh`](https://man.openbsd.org/ssh) runs a command on the reMarkable: the first makes the two folders, the
      last moves the files into them and makes `config.qml` readable by the reMarkable's own user only
      ([`chmod 600`](https://www.gnu.org/software/coreutils/manual/html_node/chmod-invocation.html)), since it holds
      the token.
-   - [`scp`](https://man.openbsd.org/scp) copies the four files to the reMarkable.
+   - [`scp`](https://man.openbsd.org/scp) copies the two files to the reMarkable.
 
 4. Restart the mods the way you start them, and rebuild the hashtable when the tool that manages them offers it.
 

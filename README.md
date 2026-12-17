@@ -102,12 +102,13 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt`, and its files carry Gi
   it to the vault's address, which the server puts into the vault under `Inbox/reMarkable`. The entries are there
   for documents that are on the reMarkable, once `config.qml` names the address (`vaultAddress`); a document locked
   with a passcode goes through **Send by email**.
-- **Put a document away:** **More**, **Archive to server**. It leaves the reMarkable and waits in the server's
-  Archive, where **Restore** brings it back.
-- **Several documents at once:** select them in the list and open **More**. **Send to vault** and **Archive to
-  server** take all of them; **Convert to PDF** or **Convert to notebook** shows when every selected document is of
-  one kind. The server is asked for one document after the other, and one notice at the end counts them and gives
-  the reason for any that did not go.
+- **Put a document away:** **More**, **Archive to server**. That entry is the server's own, from the Home cloud
+  patch that rmfakecloud-rs installs on the reMarkable; this project's entries need that patch and say **Install the
+  cloud patches** without it.
+- **Several documents at once:** select them in the list and open **More**. **Send to vault** takes all of them;
+  **Convert to PDF** or **Convert to notebook** shows when every selected document is of one kind. The server is
+  asked for one document after the other, and one notice at the end counts them and gives the reason for any that
+  did not go.
 - **Bring something back:** the reMarkable's own trash on the reMarkable; **Trash in this vault** on the plugin's screen.
 
 ## Compatibility
