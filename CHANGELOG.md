@@ -43,6 +43,9 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
   files `archive-cloud.svg` and `archive-server.svg` are gone from this repository and its releases. **Send to
   vault** and **Convert** stay here, work together with that patch, and say **Install the cloud patches** without
   it.
+- **Convert on the reMarkable itself (reMarkable menu):** where the reMarkable's own converter is installed
+  (`rm-convert`, from rmfakecloud-rs), its **Convert** entry is the one in the menu and this project's is hidden. The
+  server is then asked to convert only when that program does not answer.
 - **Order of the menu (reMarkable menu):** the sending entries come first, then the archive entries, then the
   convert entry, each group below a divider. The entry that archives reads **Archive to server**.
 - **Notebooks in the vault (Server):** notebooks in chosen reMarkable folders become notes, with typed text as Markdown

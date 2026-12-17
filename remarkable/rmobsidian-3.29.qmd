@@ -5,6 +5,9 @@
 ; server puts into the vault. "Convert to notebook" on PDFs and "Convert to PDF" on notebooks
 ; ask the server for the other form, and show only when every selected document is of one
 ; kind; the reMarkable is told to sync first, so the server has what was just written.
+; Where the reMarkable's own converter is installed (rm-convert, with the server's
+; rm-convert-3.29.qmd), its Convert entry is the one shown and this patch's is hidden; the
+; server is then asked only when that program does not answer.
 ; Convert asks the server for one document after the other and closes with one notice that
 ; counts them. The server is rmfakecloud-rs (github.com/MaymiPR/rmfakecloud-rs) with an
 ; Obsidian vault connected.
@@ -501,8 +504,19 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         try { loadSettings(); } catch (e) {}
                     }
 
+                    // true when the reMarkable's own converter (rm-convert, the server's rm-convert-3.29.qmd) has its
+                    // Convert entry in this menu: that one is shown, and asks this patch's convert only when its
+                    // program does not answer
+                    function another() {
+                        try {
+                            return !!rmConvertItem;
+                        } catch (e) {
+                            return false;
+                        }
+                    }
+
                     Layout.fillWidth: true
-                    visible: kind() !== ""
+                    visible: kind() !== "" && !another()
                     label: status ? status : caption()
                     // the icon shows what the documents turn into; both are the reMarkable's own icons
                     iconSource: kind() === "notebook" ? "qrc:/ark/icons/file_pdf" : "qrc:/ark/icons/notebook"
