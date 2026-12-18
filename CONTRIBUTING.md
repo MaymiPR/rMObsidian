@@ -47,6 +47,13 @@ while the repository is private and no workflow runs. It installs nothing: markd
    software and what was done.
 5. Squash merge; add the CHANGELOG line under `## Unreleased`.
 
+## Security fixes
+
+A fix for a reported weakness follows the project's
+[security fix flow](https://github.com/MaymiPR/rmfakecloud-rs/blob/main/CONTRIBUTING.md#security-fixes):
+a draft advisory, neutral branch and pull request titles, the release, then the advisory. Never describe an unfixed
+weakness in a public issue, pull request, commit message or CHANGELOG entry.
+
 ## Making a release
 
 The flow is in STANDARDS.md under "Release flow"; `.github/RELEASE_CHECKLIST.md` is the list to tick, opened as an

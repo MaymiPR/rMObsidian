@@ -141,9 +141,19 @@ local check and the release steps. Changes per version are in [CHANGELOG.md](CHA
 
 ## Security
 
-The reMarkable part holds a token for the server, and the plugin writes a settings file the server follows. A way to
-make either reach or change what it should not is a security bug. Please report it privately, as described in
-[SECURITY.md](SECURITY.md), not in a public issue.
+**What it protects.** The Obsidian plugin makes no network request and holds no secret: it writes a settings file in
+the vault, which the server follows. The vault's CouchDB login and passphrase stay on the server. On the reMarkable,
+the menu entry's token is kept in a file only the tablet's own user can read. A note deleted or renamed in the vault
+never deletes handwriting: a renamed note keeps its document, and a document written on goes to `Obsidian/Archive`.
+
+**What it does not.** The server (rmfakecloud-rs) holds the vault's login and acts on the vault: what it protects is
+in [its README](https://github.com/MaymiPR/rmfakecloud-rs#security). A mod on the reMarkable runs as root and can read
+the token.
+
+**What you do.** Install the menu entry from the server's Obsidian page or from this project's releases only.
+
+A way to make the reMarkable part or the plugin reach or change what it should not is a security bug. Please report
+it privately, as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 ## License
 
