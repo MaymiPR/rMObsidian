@@ -12,6 +12,10 @@ updates:
     groups:
       plugin:
         update-types: [minor, patch]
+    # the obsidian package names the one version of each of these it works with, so they move only with it
+    ignore:
+      - dependency-name: "@codemirror/state"
+      - dependency-name: "@codemirror/view"
 
   - package-ecosystem: github-actions
     directory: /
