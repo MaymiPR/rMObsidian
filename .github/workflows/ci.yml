@@ -1,4 +1,4 @@
-# CI: lints (zero warnings) and builds the plugin.
+# CI: lints (zero warnings) and builds the plugin, and checks its build tools against the advisory database.
 # Trigger: push to main and pull requests, unless only documents or docs/ changed (on a
 # pull request the job then skips itself, so it can be a required check); and by hand.
 # Runner: ubuntu-24.04.
@@ -74,6 +74,9 @@ jobs:
 
       - name: Install the build tools the lock file names
         run: npm ci
+
+      - name: No known advisory against a package the lock file names
+        run: npm audit
 
       - name: The lint rules of the plugin's host, zero warnings
         run: npx eslint --max-warnings 0 .
