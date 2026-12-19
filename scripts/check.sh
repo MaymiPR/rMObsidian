@@ -46,6 +46,8 @@ if [ -f plugin/package.json ]; then
         zero plugin-lint plugin_lint
         zero plugin-build npm --prefix plugin run build
     else note plugin-lint incomplete; note plugin-build incomplete; fi
+    # Node's own test runner, on the TypeScript as it is: no package is needed
+    if have node; then run plugin-test npm --prefix plugin test; else note plugin-test incomplete; fi
     # asks the npm registry for advisories against the packages the lock file names; it installs nothing
     if have npm; then run plugin-audit npm --prefix plugin audit; else note plugin-audit incomplete; fi
 fi

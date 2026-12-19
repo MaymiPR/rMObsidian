@@ -8,6 +8,8 @@
 		"noUncheckedIndexedAccess": true,
 		"isolatedModules": true,
 		"skipLibCheck": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
 		"lib": ["DOM", "ES2018"]
 	},
 	"include": ["src/**/*.ts"]

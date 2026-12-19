@@ -51,9 +51,14 @@ counts them and gives the reason for any that did not go.
 
 ## The plugin
 
-The plugin makes no network connection. It writes one file in the vault, `reMarkable/rMObsidian settings.json`,
-and reads one that the server writes, `reMarkable/rMObsidian status.json`. Self-hosted LiveSync carries both
+The plugin makes no network connection. It writes one file in the vault, `reMarkable/rmObsidian settings.json`,
+and reads one that the server writes, `reMarkable/rmObsidian status.json`. Self-hosted LiveSync carries both
 between the device and the server. The server's web app has the same settings, so the plugin is optional.
+
+Both files are found whatever the case of their names. Before the project's rename they were
+`reMarkable/rMObsidian settings.json` and `reMarkable/rMObsidian status.json`; the server gives an old file the new
+spelling once, and the plugin never renames them. The plugin writes the settings file under the spelling it finds, and
+makes a new one only when neither spelling is in the vault or on the disk.
 
 On its screen:
 

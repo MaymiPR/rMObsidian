@@ -132,7 +132,7 @@ from [`remarkable/config.example.qml`](remarkable/config.example.qml).
 | `vaultAddress` | Optional. The address the server takes mail for the vault at. Without it there is no **Send to vault** |
 
 The plugin's settings are on its screen in Obsidian and are kept in the vault, in
-`reMarkable/rMObsidian settings.json`, which the server follows.
+`reMarkable/rmObsidian settings.json`, which the server follows.
 
 ## Documentation
 

@@ -2,10 +2,12 @@
 //
 // The plugin writes the settings file and only reads the status file; rmObsidian Server
 // does the opposite. Neither side ever writes the other's file, so the two cannot overwrite
-// each other. LiveSync carries both files between this device and the server.
+// each other. LiveSync carries both files between this device and the server. Both are found
+// whatever the case of their names (spelling.ts): before the project's rename they were
+// "rMObsidian settings.json" and "rMObsidian status.json".
 
-export const SETTINGS_PATH = "reMarkable/rMObsidian settings.json";
-export const STATUS_PATH = "reMarkable/rMObsidian status.json";
+export const SETTINGS_PATH = "reMarkable/rmObsidian settings.json";
+export const STATUS_PATH = "reMarkable/rmObsidian status.json";
 
 export type TextSize = "small" | "medium" | "large";
 export type Choices = Record<string, boolean>;
