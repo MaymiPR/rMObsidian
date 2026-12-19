@@ -6,7 +6,7 @@ import { findSpelling, spellings, writeTo } from "./spelling.ts";
 const NEW = "reMarkable/rmObsidian settings.json";
 const OLD = "reMarkable/rMObsidian settings.json";
 
-test("a file is found whatever its case, its own spelling first", () => {
+await test("a file is found whatever its case, its own spelling first", () => {
 	assert.equal(findSpelling(["Notes/a.md", OLD], NEW), OLD);
 	assert.equal(findSpelling([OLD, NEW], NEW), NEW);
 	assert.equal(findSpelling([NEW], NEW), NEW);
@@ -14,7 +14,7 @@ test("a file is found whatever its case, its own spelling first", () => {
 	assert.deepEqual(spellings(NEW), [NEW, OLD]);
 });
 
-test("a write goes to the spelling that is there", () => {
+await test("a write goes to the spelling that is there", () => {
 	const none = () => false;
 	// only the old spelling listed: it is written as it is; the server renames, never the plugin
 	assert.deepEqual(writeTo(NEW, [OLD], none), { kind: "modify", path: OLD });
@@ -24,7 +24,7 @@ test("a write goes to the spelling that is there", () => {
 	assert.deepEqual(writeTo(NEW, [OLD, NEW], none), { kind: "modify", path: NEW });
 });
 
-test("a file Obsidian does not list yet is written where the disk has it", () => {
+await test("a file Obsidian does not list yet is written where the disk has it", () => {
 	// a disk that keeps case, with only the old spelling
 	assert.deepEqual(writeTo(NEW, [], (p) => p === OLD), { kind: "write", path: OLD });
 	// a disk that keeps case, with only the new one
@@ -33,6 +33,12 @@ test("a file Obsidian does not list yet is written where the disk has it", () =>
 	assert.deepEqual(writeTo(NEW, [], (p) => p.toLowerCase() === NEW.toLowerCase()), { kind: "write", path: NEW });
 });
 
-test("a new file only when no spelling of it is anywhere", () => {
+await test("a new file only when no spelling of it is anywhere", () => {
 	assert.deepEqual(writeTo(NEW, ["Notes/a.md"], () => false), { kind: "create", path: NEW });
+});
+
+await test("the first run's defaults never go over a file that is there", () => {
+	assert.deepEqual(writeTo(NEW, [OLD], () => false, true), { kind: "leave", path: OLD });
+	assert.deepEqual(writeTo(NEW, [], (p) => p === OLD, true), { kind: "leave", path: OLD });
+	assert.deepEqual(writeTo(NEW, [], () => false, true), { kind: "create", path: NEW });
 });

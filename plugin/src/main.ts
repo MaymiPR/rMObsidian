@@ -179,7 +179,12 @@ export default class RmObsidianPlugin extends Plugin {
 			this.settings.import = { ...this.status.choices.import };
 			this.settings.paused = this.status.paused;
 			this.ready = true;
-			await this.writeText(SETTINGS_PATH, this.serialize(this.settings));
+			// only as a new file: one that arrived meanwhile, under either spelling, is the settings
+			// (its own create or modify event reads it again)
+			if (!(await this.writeText(SETTINGS_PATH, this.serialize(this.settings), true))) {
+				this.ready = false;
+				return;
+			}
 		}
 		// A request the server reports as done has no reason to stay in the settings file.
 		const done = new Set(this.status?.done ?? []);
@@ -415,24 +420,27 @@ export default class RmObsidianPlugin extends Plugin {
 	/**
 	 * Writes the file named `name` where it is, under the spelling it has (the server renames it,
 	 * never the plugin). A new file is made only after neither Obsidian's list nor the disk shows
-	 * any spelling of it, and one that appears meanwhile is not written over.
+	 * any spelling of it, and one that appears meanwhile is not written over. With `createOnly`,
+	 * only a new file is made: one that is there under either spelling is left as it is. False
+	 * when nothing was written.
 	 */
-	private async writeText(name: string, text: string) {
+	private async writeText(name: string, text: string, createOnly = false): Promise<boolean> {
 		const onDisk = new Set<string>();
 		for (const path of spellings(name)) {
 			if (await this.app.vault.adapter.exists(path)) onDisk.add(path);
 		}
-		const to = writeTo(name, this.vaultPaths(), (path) => onDisk.has(path));
+		const to = writeTo(name, this.vaultPaths(), (path) => onDisk.has(path), createOnly);
+		if (to.kind === "leave") return false;
 		if (to.kind === "modify") {
 			const file = this.app.vault.getAbstractFileByPath(to.path);
 			if (file instanceof TFile) {
 				await this.app.vault.modify(file, text);
-				return;
+				return true;
 			}
 		}
 		if (to.kind !== "create") {
 			await this.app.vault.adapter.write(to.path, text);
-			return;
+			return true;
 		}
 		const folder = parentOf(to.path);
 		if (folder !== null && this.app.vault.getAbstractFileByPath(folder) === null) {
@@ -440,10 +448,12 @@ export default class RmObsidianPlugin extends Plugin {
 		}
 		try {
 			await this.app.vault.create(to.path, text);
+			return true;
 		} catch {
 			// it appeared between the look and the write, from another device or the server: it is
 			// kept, and read again with the next change
 			new Notice("rmObsidian: the settings file arrived from another device just now; it was not written over.");
+			return false;
 		}
 	}
 

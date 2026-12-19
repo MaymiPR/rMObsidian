@@ -31,18 +31,21 @@ export type WriteTo =
 	/** a file on disk Obsidian does not list yet */
 	| { kind: "write"; path: string }
 	/** no spelling of it anywhere: a new file, under the new spelling */
-	| { kind: "create"; path: string };
+	| { kind: "create"; path: string }
+	/** only a new file was asked for, and one is there: nothing is written */
+	| { kind: "leave"; path: string };
 
 /**
  * Where a write of the file named `name` goes. `listed` is what Obsidian lists; `onDisk`, for
  * each spelling of the name, whether the disk holds a file there (a disk that ignores case
  * answers yes for both). A new file is made only when neither the list nor the disk has any
- * spelling of it.
+ * spelling of it. With `createOnly` (the first run's defaults), a file that is there is left.
  */
-export function writeTo(name: string, listed: Iterable<string>, onDisk: (path: string) => boolean): WriteTo {
+export function writeTo(name: string, listed: Iterable<string>, onDisk: (path: string) => boolean, createOnly = false): WriteTo {
 	const found = findSpelling(listed, name);
+	const there = found ?? spellings(name).find(onDisk) ?? null;
+	if (there !== null && createOnly) return { kind: "leave", path: there };
 	if (found !== null) return { kind: "modify", path: found };
-	const there = spellings(name).find(onDisk);
-	if (there !== undefined) return { kind: "write", path: there };
+	if (there !== null) return { kind: "write", path: there };
 	return { kind: "create", path: name };
 }
