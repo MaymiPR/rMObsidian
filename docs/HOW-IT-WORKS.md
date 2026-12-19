@@ -1,4 +1,4 @@
-# How rMObsidian works
+# How rmObsidian works
 
 What the two parts in this repository do, what they need, and where the server comes in. Installing is in
 [INSTALL.md](INSTALL.md); what the sync does with notes and notebooks is in

@@ -1,6 +1,6 @@
-// The two files rMObsidian keeps in the vault, and the rules for reading them.
+// The two files rmObsidian keeps in the vault, and the rules for reading them.
 //
-// The plugin writes the settings file and only reads the status file; rMObsidian Server
+// The plugin writes the settings file and only reads the status file; rmObsidian Server
 // does the opposite. Neither side ever writes the other's file, so the two cannot overwrite
 // each other. LiveSync carries both files between this device and the server.
 
@@ -381,7 +381,7 @@ export function parentOf(path: string): string | null {
 
 /**
  * Does this folder sync? Its own choice counts first, then the nearest parent folder's,
- * and with neither it does not. rMObsidian Server applies the same rule.
+ * and with neither it does not. rmObsidian Server applies the same rule.
  */
 export function isOn(explicit: Choices, path: string): boolean {
 	let at: string | null = path;
@@ -461,7 +461,7 @@ export function listLabel(n: number, level: number): string {
  *
  * The reMarkable stores "a numbered item", not its number, and counts as it draws: a list ends
  * at the first line that is not a list item, a deeper item leaves the outer count alone, and
- * an empty line ends everything. rMObsidian Server reads pages by the same rule.
+ * an empty line ends everything. rmObsidian Server reads pages by the same rule.
  */
 export function remarkableNumbers(lines: string[]): (ShownNumber | null)[] {
 	const out: (ShownNumber | null)[] = [];

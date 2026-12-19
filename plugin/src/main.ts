@@ -44,7 +44,7 @@ import { remarkableNumbering } from "./numbers";
 import { numbersFor, renumber } from "./reading";
 
 const ICON = "rmobsidian";
-// The rMObsidian mark on Obsidian's 100 x 100 icon grid: a reMarkable with a flake of volcanic glass.
+// The rmObsidian mark on Obsidian's 100 x 100 icon grid: a reMarkable with a flake of volcanic glass.
 const ICON_SVG =
 	'<g transform="scale(1.0417)" fill="none">' +
 	'<rect x="19" y="7" width="58" height="82" rx="11" stroke="currentColor" stroke-width="5"/>' +
@@ -219,7 +219,7 @@ export default class RmObsidianPlugin extends Plugin {
 		const parts: string[] = [];
 		if (conflicts.length > 0) parts.push(conflicts.length === 1 ? "1 conflict" : `${conflicts.length} conflicts`);
 		if (waiting > 0) parts.push("removals waiting");
-		this.barEl?.setText(parts.length > 0 ? `rMObsidian: ${parts.join(", ")}` : "");
+		this.barEl?.setText(parts.length > 0 ? `rmObsidian: ${parts.join(", ")}` : "");
 		const ids = new Set(conflicts.map((c) => c.id));
 		if (this.seenConflicts !== null) {
 			for (const c of conflicts) {
@@ -286,7 +286,7 @@ export default class RmObsidianPlugin extends Plugin {
 
 	/**
 	 * Can this note's reMarkable copy be archived: a sent note, or a note made from a notebook, when the server is
-	 * rmfakecloud (the rMObsidian Server has no archive). The server says so in Recent activity when it has no copy.
+	 * rmfakecloud (the rmObsidian Server has no archive). The server says so in Recent activity when it has no copy.
 	 */
 	archivable(file: TFile): boolean {
 		if (!this.ready || file.extension !== "md" || !this.status?.server.startsWith("rmfakecloud")) return false;
@@ -381,7 +381,7 @@ export default class RmObsidianPlugin extends Plugin {
 	/** Change the settings: read the newest file first, so a change made on another device is kept. */
 	async update(change: (settings: SyncSettings) => void) {
 		if (!this.ready) {
-			new Notice("rMObsidian has no report from the server yet, so settings cannot be changed.");
+			new Notice("rmObsidian has no report from the server yet, so settings cannot be changed.");
 			return;
 		}
 		const text = await this.readText(SETTINGS_PATH);

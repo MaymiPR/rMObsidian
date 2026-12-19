@@ -1,19 +1,19 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/branding/rmobsidian-banner-dark.svg">
-    <img src="docs/branding/rmobsidian-banner-light.svg" alt="rMObsidian: your Obsidian notes on reMarkable, and back" width="100%">
+    <img src="docs/branding/rmobsidian-banner-light.svg" alt="rmObsidian: your Obsidian notes on reMarkable, and back" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/MaymiPR/rMObsidian/releases"><img alt="Release" src="https://img.shields.io/github/v/release/MaymiPR/rMObsidian?include_prereleases&color=5B45C9&label=release"></a>
-  <a href="https://github.com/MaymiPR/rMObsidian/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MaymiPR/rMObsidian/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/MaymiPR/rmObsidian/releases"><img alt="Release" src="https://img.shields.io/github/v/release/MaymiPR/rmObsidian?include_prereleases&color=5B45C9&label=release"></a>
+  <a href="https://github.com/MaymiPR/rmObsidian/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/MaymiPR/rmObsidian/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Tested on: Paper Pro Move, software 3.29.1" src="https://img.shields.io/badge/tested%20on-Paper%20Pro%20Move%2C%203.29.1-241d4d">
   <a href="LICENSE"><img alt="License: AGPL v3" src="https://img.shields.io/badge/license-AGPL--3.0-5B45C9"></a>
   <a href="https://claude.com/claude-code"><img alt="Built with Claude Code" src="https://img.shields.io/badge/built%20with-Claude%20Code-D97757?logo=claude&logoColor=white"></a>
 </p>
 
-# rMObsidian
+# rmObsidian
 
 The reMarkable menu entries and the Obsidian plugin for a vault that syncs with a reMarkable through
 [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), on a server you run yourself. Send a document to the
@@ -23,7 +23,7 @@ vault with one tap, switch a note between PDF and notebook, and choose what sync
   <img src="docs/screenshots/hero.png" alt="A note in Obsidian and the same note as a document on the reMarkable" width="100%">
 </p>
 
-The syncing itself is the server's work, not this repository's. Earlier versions of rMObsidian had a server of their
+The syncing itself is the server's work, not this repository's. Earlier versions of rmObsidian had a server of their
 own; it is retired, and rmfakecloud-rs does all of it.
 
 | Part | Where it lives | What it is |
@@ -35,13 +35,13 @@ own; it is retired, and rmfakecloud-rs does all of it.
 > **Tested on a reMarkable Paper Pro Move, software 3.29.1.0, only.** The menu file is written for that software
 > version and named after it; on another version it may do nothing.
 
-rMObsidian is an independent project. It is not affiliated with, endorsed by or sponsored by reMarkable AS or by
+rmObsidian is an independent project. It is not affiliated with, endorsed by or sponsored by reMarkable AS or by
 Dynalist Inc., the makers of Obsidian. Their names are theirs and only say what the project connects. Changing a
 reMarkable this way is at your own risk.
 
 ## How it was built
 
-rMObsidian is made with Claude (Anthropic's AI): the code, the checks and this documentation. Every release runs on
+rmObsidian is made with Claude (Anthropic's AI): the code, the checks and this documentation. Every release runs on
 the maintainer's own devices before it is published; the [compatibility table](#compatibility) lists them.
 
 ## Features
@@ -61,7 +61,7 @@ the maintainer's own devices before it is published; the [compatibility table](#
 > **Picture to be replaced.** It was taken with an earlier version. The entry now reads **Convert to notebook**, the
 > server's own entry reads **Archive to server**, and the two **Send to vault** entries are not in it.
 
-**In Obsidian**, under Settings, rMObsidian:
+**In Obsidian**, under Settings, rmObsidian:
 
 - **Choose what syncs.** Two folder pickers: vault folders sent to the reMarkable, reMarkable folders brought into
   the vault.
@@ -96,12 +96,12 @@ a vault synced with [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-li
 
    `10.11.99.1` is the reMarkable over its USB cable.
 3. **Add the plugin (optional).** In Obsidian, install [BRAT](https://github.com/TfTHacker/obsidian42-brat), run
-   **BRAT: Add a beta plugin for testing** and enter `MaymiPR/rMObsidian`.
+   **BRAT: Add a beta plugin for testing** and enter `MaymiPR/rmObsidian`.
 
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`, and its files carry GitHub build provenance attestations:
 
 ```sh
-gh attestation verify rmobsidian-3.29.qmd --repo MaymiPR/rMObsidian
+gh attestation verify rmobsidian-3.29.qmd --repo MaymiPR/rmObsidian
 ```
 
 ## Usage
@@ -112,7 +112,7 @@ gh attestation verify rmobsidian-3.29.qmd --repo MaymiPR/rMObsidian
 | Type in a note on the reMarkable | Hold it under `Obsidian/`, **More**, **Convert to notebook**. **Convert to PDF** turns it back |
 | Do the same from Obsidian | The note's menu or the command palette: **Edit this note on the reMarkable as a notebook** |
 | Handle several documents | Select them, then **More**. **Convert** shows when all of them are of one kind |
-| Choose what syncs | Settings, rMObsidian in Obsidian, or the Obsidian page of the server's web app |
+| Choose what syncs | Settings, rmObsidian in Obsidian, or the Obsidian page of the server's web app |
 | Settle a conflict | The notice in Obsidian opens both versions side by side |
 | Bring something back | The reMarkable's own trash, or **Trash in this vault** on the plugin's screen |
 | Put a document away | **More**, **Archive to server**. That entry is the server's own, not this project's |
@@ -174,7 +174,7 @@ rest.
 
 ## Contributing
 
-Found a bug? Open an [issue](https://github.com/MaymiPR/rMObsidian/issues/new/choose) with the part, its version
+Found a bug? Open an [issue](https://github.com/MaymiPR/rmObsidian/issues/new/choose) with the part, its version
 and the reMarkable's software version. To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
@@ -189,7 +189,7 @@ Please report a security bug privately, as [SECURITY.md](SECURITY.md) describes,
 
 ## License
 
-rMObsidian is open source under the [GNU Affero General Public License v3](LICENSE).
+rmObsidian is open source under the [GNU Affero General Public License v3](LICENSE).
 `remarkable/rmobsidian-3.29.qmd` is GPL-3.0-only, written after patches by Mitchell Scott
 ([xovi-qmd-extensions](https://github.com/rmitchellscott/xovi-qmd-extensions)). [`.provenance`](.provenance) names
 every file that has an origin outside this repository.

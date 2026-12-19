@@ -1,4 +1,4 @@
-# Contributing to rMObsidian
+# Contributing to rmObsidian
 
 How to build, test, change and release. [STANDARDS.md](STANDARDS.md) is the reference for every rule named here;
 [CLAUDE.md](CLAUDE.md) is the short form for a session.
@@ -100,7 +100,7 @@ and `plugin/package-lock.json`. The tag is the bare version.
 | API the reMarkable part calls | `GET /api/health`, `POST /api/switch`, `GET /api/switch/<request>`, `POST /api/archive` below the address in `config.qml`, with a bearer token |
 | reMarkable settings file | `/home/root/.config/rmobsidian/config.qml` with `url` and `token`, and optionally `vaultAddress` |
 
-The image `ghcr.io/maymipr/rmobsidian`, its state folder and its settings belonged to the rMObsidian Server, which is
+The image `ghcr.io/maymipr/rmobsidian`, its state folder and its settings belonged to the rmObsidian Server, which is
 retired; rmfakecloud-rs reads that server's `state.json` once, as its Obsidian guide describes.
 
 ## Deviations from the standard

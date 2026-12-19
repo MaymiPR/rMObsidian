@@ -30,7 +30,7 @@ for reMarkable software 3.29, and its two icons. The server is
 
 **Tested on** the reMarkable Paper Pro Move only.
 
-**Install:** follow [docs/INSTALL.md](https://github.com/MaymiPR/rMObsidian/blob/{version}/docs/INSTALL.md). Every
+**Install:** follow [docs/INSTALL.md](https://github.com/MaymiPR/rmObsidian/blob/{version}/docs/INSTALL.md). Every
 file is listed in `SHA256SUMS.txt`.
 """
 # Project block end

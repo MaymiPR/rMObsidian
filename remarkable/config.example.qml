@@ -1,4 +1,4 @@
-// Settings for the rMObsidian entries in the reMarkable's More menu. Lives at
+// Settings for the rmObsidian entries in the reMarkable's More menu. Lives at
 //   /home/root/.config/rmobsidian/config.qml
 // The server makes this file with the token in it: in rmfakecloud-rs's web app, Integrations, Obsidian,
 // Switching on the reMarkable, Download config.qml. By hand:

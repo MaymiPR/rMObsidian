@@ -1,4 +1,4 @@
-# Build and release: builds the parts of rMObsidian and, from a pushed version tag, publishes them: the plugin's
+# Build and release: builds the parts of rmObsidian and, from a pushed version tag, publishes them: the plugin's
 # three files, the reMarkable file and its two icons, SHA256SUMS.txt, build provenance attestations and the notes
 # (the version's CHANGELOG section).
 # Trigger: a pushed tag that is a bare version (1.2.0, 1.2.0-rc.1), and by hand. By hand with a version typed in, it
