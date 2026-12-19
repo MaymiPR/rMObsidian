@@ -71,8 +71,8 @@ local check, a run of both parts on a device, `python scripts/bump_version.py x.
 
 ## How the parts talk
 
-The plugin makes no network connection. It writes `reMarkable/rMObsidian settings.json` in the vault and reads
-`reMarkable/rMObsidian status.json`, which the server writes; the vault's own sync carries both. A request from the
+The plugin makes no network connection. It writes `reMarkable/rmObsidian settings.json` in the vault and reads
+`reMarkable/rmObsidian status.json`, which the server writes; the vault's own sync carries both. A request from the
 plugin (approve removals, switch a note, archive, empty the trash) is an entry in the settings file's `requests`
 list, which the server answers in the status file. The reMarkable part calls the server's API with the token:
 `POST <url>/api/switch` with `{"id", "to"}`, where `to` is `notebook` or `pdf` (`toggle` when the document's type
@@ -95,7 +95,7 @@ and `plugin/package-lock.json`. The tag is the bare version.
 | Item | Value |
 |---|---|
 | Plugin id | `rmobsidian` |
-| Files in the vault | `reMarkable/rMObsidian settings.json`, `reMarkable/rMObsidian status.json`, the folder `reMarkable/`, `reMarkable/Trash/` |
+| Files in the vault | `reMarkable/rmObsidian settings.json`, `reMarkable/rmObsidian status.json`, the folder `reMarkable/`, `reMarkable/Trash/` |
 | Folders on the reMarkable | `Obsidian/`, `Obsidian/Archive/` |
 | API the reMarkable part calls | `GET /api/health`, `POST /api/switch`, `GET /api/switch/<request>`, `POST /api/archive` below the address in `config.qml`, with a bearer token |
 | reMarkable settings file | `/home/root/.config/rmobsidian/config.qml` with `url` and `token`, and optionally `vaultAddress` |

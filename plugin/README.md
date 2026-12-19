@@ -5,8 +5,8 @@ reMarkable and which reMarkable folders come into the vault, pause everything, a
 server is doing.
 
 It makes no network connection. It writes one file in the vault,
-`reMarkable/rMObsidian settings.json`, and reads one that the server writes,
-`reMarkable/rMObsidian status.json`. Self-hosted LiveSync carries both between this device
+`reMarkable/rmObsidian settings.json`, and reads one that the server writes,
+`reMarkable/rmObsidian status.json`. Self-hosted LiveSync carries both between this device
 and the server, which is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs) with
 this vault connected. The server's web app has the same settings, so the plugin is optional.
 

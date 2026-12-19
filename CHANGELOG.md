@@ -83,6 +83,12 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
   `scripts/check_qmd.py` now reads the file as qmldiff does (comments, and where a value ends), in the check and
   in CI; the icon handlers are written with braces, which qmldiff needs.
 
+### Improved
+
+- **The vault's two files (Plugin):** `reMarkable/rmObsidian settings.json` and `reMarkable/rmObsidian status.json`,
+  found whatever the case of their names, so a vault that still has the `rMObsidian` spelling keeps its settings. The
+  server renames the files; the plugin makes a new settings file only when no spelling of it is there.
+
 ### Known issues
 
 - **Offline edits that only delete:** a page the reMarkable merged by itself is recognised by the text it typed. An

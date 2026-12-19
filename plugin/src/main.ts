@@ -38,6 +38,7 @@ import {
 	parseStatus,
 } from "./model";
 import { FolderModal, summary } from "./folders";
+import { findSpelling, spellings, writeTo } from "./spelling";
 import { AgreeModal, Line, ListModal } from "./lists";
 import { Choice, CompareModal } from "./compare";
 import { remarkableNumbering } from "./numbers";
@@ -144,7 +145,8 @@ export default class RmObsidianPlugin extends Plugin {
 
 		const changed = debounce(() => void this.reload(), 400, true);
 		const watch = (file: { path: string }) => {
-			if (file.path === STATUS_PATH || file.path === SETTINGS_PATH) changed();
+			const path = file.path.toLowerCase();
+			if (path === STATUS_PATH.toLowerCase() || path === SETTINGS_PATH.toLowerCase()) changed();
 		};
 		this.registerEvent(this.app.vault.on("modify", watch));
 		this.registerEvent(this.app.vault.on("create", watch));
@@ -398,29 +400,55 @@ export default class RmObsidianPlugin extends Plugin {
 		return JSON.stringify({ ...settings, send: sorted(settings.send), import: sorted(settings.import) }, null, "\t") + "\n";
 	}
 
-	private async readText(path: string): Promise<string | null> {
-		const file = this.app.vault.getAbstractFileByPath(path);
+	/** The file named `name` whatever the case of its letters, or null when no spelling of it is there. */
+	private async readText(name: string): Promise<string | null> {
+		const listed = findSpelling(this.vaultPaths(), name);
+		const file = listed === null ? null : this.app.vault.getAbstractFileByPath(listed);
 		if (file instanceof TFile) return this.app.vault.read(file);
-		if (await this.app.vault.adapter.exists(path)) return this.app.vault.adapter.read(path);
+		// on disk but not listed by Obsidian yet
+		for (const path of spellings(name)) {
+			if (await this.app.vault.adapter.exists(path)) return this.app.vault.adapter.read(path);
+		}
 		return null;
 	}
 
-	private async writeText(path: string, text: string) {
-		const file = this.app.vault.getAbstractFileByPath(path);
-		if (file instanceof TFile) {
-			await this.app.vault.modify(file, text);
+	/**
+	 * Writes the file named `name` where it is, under the spelling it has (the server renames it,
+	 * never the plugin). A new file is made only after neither Obsidian's list nor the disk shows
+	 * any spelling of it, and one that appears meanwhile is not written over.
+	 */
+	private async writeText(name: string, text: string) {
+		const onDisk = new Set<string>();
+		for (const path of spellings(name)) {
+			if (await this.app.vault.adapter.exists(path)) onDisk.add(path);
+		}
+		const to = writeTo(name, this.vaultPaths(), (path) => onDisk.has(path));
+		if (to.kind === "modify") {
+			const file = this.app.vault.getAbstractFileByPath(to.path);
+			if (file instanceof TFile) {
+				await this.app.vault.modify(file, text);
+				return;
+			}
+		}
+		if (to.kind !== "create") {
+			await this.app.vault.adapter.write(to.path, text);
 			return;
 		}
-		const folder = parentOf(path);
+		const folder = parentOf(to.path);
 		if (folder !== null && this.app.vault.getAbstractFileByPath(folder) === null) {
 			await this.app.vault.createFolder(folder);
 		}
 		try {
-			await this.app.vault.create(path, text);
+			await this.app.vault.create(to.path, text);
 		} catch {
-			// The file is on disk but Obsidian has not listed it yet.
-			await this.app.vault.adapter.write(path, text);
+			// it appeared between the look and the write, from another device or the server: it is
+			// kept, and read again with the next change
+			new Notice("rmObsidian: the settings file arrived from another device just now; it was not written over.");
 		}
+	}
+
+	private vaultPaths(): string[] {
+		return this.app.vault.getFiles().map((file) => file.path);
 	}
 }
 
