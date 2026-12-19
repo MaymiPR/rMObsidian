@@ -25,7 +25,7 @@ VERSION_FILES = [
 ]
 RELEASE_FOOTER = """
 **Holds:** the plugin (`main.js`, `manifest.json`, `styles.css`), the reMarkable file `rmobsidian-3.29.qmd`, written
-for reMarkable software 3.29, and its two icons. The server is
+for reMarkable software 3.29. The server is
 [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which has releases of its own.
 
 **Tested on** the reMarkable Paper Pro Move only.

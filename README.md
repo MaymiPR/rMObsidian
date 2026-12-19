@@ -82,11 +82,11 @@ You need a reMarkable in developer mode that syncs with
 a vault synced with [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync).
 [docs/INSTALL.md](docs/INSTALL.md) has every step with its check. In short:
 
-1. **Connect the vault.** In rmfakecloud-rs's web app: **Integrations**, **Add integration**, **Obsidian vault**.
+1. **Connect the vault.** In rmfakecloud-rs's web app: **Connections**, **Add a connection**, **Obsidian**.
    Paste LiveSync's setup URI, then choose the folders to sync on the Obsidian page that opens.
-2. **Put the entries on the reMarkable.** On that page, open **Switch notes on the reMarkable**. With the tablet
-   linked to the server, **Install Send to vault** does it with one button. Without the link, **Download the files**
-   gives `config.qml` and `rmobsidian-3.29.qmd`. Copy them from the folder they are in, then restart the mods:
+2. **Put the entries on the reMarkable.** On a tablet linked to the server, the tablet's **Tools** installs them.
+   Without the link, open **Menu entries on the tablet** on the Obsidian page: **Download the files** gives
+   `config.qml` and `rmobsidian-3.29.qmd`. Copy them from the folder they are in, then restart the mods:
 
    ```sh
    ssh root@10.11.99.1 "mkdir -p /home/root/.config/rmobsidian /home/root/xovi/exthome/qt-resource-rebuilder"

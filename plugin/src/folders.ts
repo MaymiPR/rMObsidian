@@ -1,7 +1,7 @@
 import { App, Modal, Setting, setIcon } from "obsidian";
 import { Choices, isOn, parentOf, treeOrder } from "./model";
 
-export const ROOT_NAME = "Root";
+const ROOT_NAME = "Root";
 
 /** "Projects, Reading and 2 more" for the folders that are switched on by hand or by a parent. */
 export function summary(explicit: Choices, folders: string[]): string {
@@ -48,6 +48,8 @@ export class FolderModal extends Modal {
 	private filter = "";
 	private treeEl: HTMLElement | null = null;
 	private countEl: HTMLElement | null = null;
+	/** The folders as a tree: they do not change while the window is open. */
+	private tree: Node[];
 
 	constructor(
 		app: App,
@@ -60,6 +62,7 @@ export class FolderModal extends Modal {
 	) {
 		super(app);
 		this.draft = { ...current };
+		this.tree = buildTree(folders);
 		// Open every branch that holds a choice of its own, so nothing chosen is hidden.
 		for (const path of Object.keys(current)) {
 			for (let at = parentOf(path); at !== null; at = parentOf(at)) this.expanded.add(at);
@@ -118,7 +121,7 @@ export class FolderModal extends Modal {
 		if (!el) return;
 		el.empty();
 		this.drawRow(el, { path: "", name: ROOT_NAME, children: [] }, 0, this.rootHint);
-		const top = buildTree(this.folders).filter((node) => this.matches(node));
+		const top = this.tree.filter((node) => this.matches(node));
 		for (const node of top) this.drawNode(el, node, 0);
 		if (top.length === 0 && this.filter !== "") {
 			el.createDiv({ cls: "rmobsidian-tree-empty", text: "No folder matches." });

@@ -1,7 +1,7 @@
 // Settings for the rmObsidian entries in the reMarkable's More menu. Lives at
 //   /home/root/.config/rmobsidian/config.qml
-// The server makes this file with the token in it: in rmfakecloud-rs's web app, Integrations, Obsidian,
-// Switching on the reMarkable, Download config.qml. By hand:
+// The server makes this file with the token in it: in rmfakecloud-rs's web app, Connections, Obsidian,
+// Menu entries on the tablet, Download the files. By hand:
 // url:   the server's address followed by /obsidian, without a slash at the end
 // token: the token that page made; only the newest one works
 // Optional:

@@ -28,8 +28,8 @@ computer over SSH).
 
 1. In Obsidian, open **Settings**, **Self-hosted LiveSync**, **Setup**, and choose **Copy current settings as a new
    setup URI**. Pick a passphrase for the URI.
-2. In the server's web app, open **Integrations**, **Add integration**, and choose **Obsidian vault**. Paste the URI
-   and the passphrase of the URI, then **Connect the vault**.
+2. In the server's web app, open **Connections**, **Add a connection**, and choose **Obsidian**. Paste the URI and
+   the passphrase of the URI, then **Connect**.
 
 The server opens the vault's database before it keeps anything, and says what is wrong when it cannot. Its
 [Obsidian guide](https://github.com/MaymiPR/rmfakecloud-rs/blob/main/docs/usage/obsidian.md#connect) describes the
@@ -52,11 +52,11 @@ under **More** are one file, `rmobsidian-3.29.qmd`, with a settings file that ho
 token. They work together with the server's own Home cloud patch, which rmfakecloud-rs installs on the reMarkable
 when the tablet is linked and which holds **Archive to server**; without it they say **Install the cloud patches**.
 
-A tablet linked to the server (rmfakecloud-rs, **Devices**, **Link**) needs no commands: on the Obsidian page, open
-**Switch notes on the reMarkable** and choose **Install Send to vault**. The server writes both files with a new token
-and shows the installed version. Without the link:
+A tablet linked to the server needs no commands: the entries are an extra that the tablet's **Tools** installs,
+updates and repairs, with both files and a new token, and the Obsidian page's fold **Menu entries on the tablet**
+says how they are. Without the link:
 
-1. On the Obsidian page, open **Switch notes on the reMarkable** and choose **Download the files**. `config.qml` and
+1. On the Obsidian page, open **Menu entries on the tablet** and choose **Download the files**. `config.qml` and
    `rmobsidian-3.29.qmd`, at the commit the server is made for, land in the downloads folder. The token in
    `config.qml` is made for the menu only; making a new file stops the old one. The same file is also in this
    repository's [releases](https://github.com/MaymiPR/rmObsidian/releases), under **Assets**.
@@ -85,7 +85,7 @@ the address the server takes mail for the vault at, brings the two **Send to vau
 
 **Check:** hold a document inside `Obsidian/` in the reMarkable's file list and open **More**: below a divider it
 shows **Convert to notebook**. Tap it; after the next sync the document is a notebook holding the note's text, and the
-**Switch notes on the reMarkable** page says when the reMarkable last asked.
+fold **Menu entries on the tablet** says when the reMarkable last asked.
 
 ## Step 4 `[computer]` The plugin (optional)
 

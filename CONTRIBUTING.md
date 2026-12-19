@@ -24,8 +24,9 @@ Node 22 for the plugin; the reMarkable part is not built. The commands are in [d
 what would make the reMarkable drop the file: a `//` outside a quoted string in code, and a handler that is a
 statement without braces. With Qt's `qmlformat` installed, the inserted QML is parsed too.
 
-The plugin has no automated test: its lint rules and type check run in the local check, and a change to it is run in
-Obsidian. A change to the reMarkable file is run on a reMarkable.
+The plugin's tests are `plugin/src/*.test.ts`, run by Node's own test runner with `npm test` in `plugin/`: they cover
+the names of the vault's two files. Its lint rules and type check run in the local check, and a change to it is run
+in Obsidian. A change to the reMarkable file is run on a reMarkable.
 
 ## The local check
 
@@ -33,8 +34,8 @@ Obsidian. A change to the reMarkable file is run on a reMarkable.
 bash scripts/check.sh
 ```
 
-It prints one `CHECK` line and exits 0 only when no step failed and none is incomplete. It is the proof of a change
-while the repository is private and no workflow runs. It installs nothing: markdownlint-cli2 0.24.1, yamllint
+It prints one `CHECK` line and exits 0 only when no step failed and none is incomplete. The Lint and CI workflows run
+the same steps on a pull request. It installs nothing: markdownlint-cli2 0.24.1, yamllint
 1.38.0, actionlint 1.7.12 and shellcheck are installed by hand once, and the plugin's build tools with `npm ci` in
 `plugin/`.
 
@@ -65,8 +66,8 @@ local check, a run of both parts on a device, `python scripts/bump_version.py x.
 
 | Path | Holds |
 |---|---|
-| `remarkable/` | `rmobsidian-3.29.qmd`, the entries under More; `config.example.qml`; the two icons of the archive entries |
-| `plugin/` | the Obsidian plugin: `src/main.ts` (the plugin and its settings screen), `model.ts` (the settings and status files), `folders.ts`, `lists.ts`, `compare.ts` (its windows), `numbers.ts` and `reading.ts` (list numbers as the reMarkable counts them), `styles.css` (the plugin's screens, and how notebooks from the reMarkable look in the vault) |
+| `remarkable/` | `rmobsidian-3.29.qmd`, the entries under More; `config.example.qml` |
+| `plugin/` | the Obsidian plugin: `src/main.ts` (the plugin and its settings screen), `model.ts` (the settings and status files), `spelling.ts` (those files whatever the case of their names), `folders.ts`, `lists.ts`, `compare.ts` (its windows), `numbers.ts` and `reading.ts` (list numbers as the reMarkable counts them), `styles.css` (the plugin's screens, and how notebooks from the reMarkable look in the vault) |
 | `docs/`, `scripts/`, `.github/` | as STANDARDS.md describes |
 
 ## How the parts talk
@@ -76,8 +77,8 @@ The plugin makes no network connection. It writes `reMarkable/rmObsidian setting
 plugin (approve removals, switch a note, archive, empty the trash) is an entry in the settings file's `requests`
 list, which the server answers in the status file. The reMarkable part calls the server's API with the token:
 `POST <url>/api/switch` with `{"id", "to"}`, where `to` is `notebook` or `pdf` (`toggle` when the document's type
-cannot be read), and `POST <url>/api/archive` with `{"id"}`. `<url>` is the server's address followed by
-`/obsidian`. Before it asks for a switch it tells the reMarkable to sync (the list's own retry for that document,
+cannot be read). `<url>` is the server's address followed by `/obsidian`. **Archive to server** is the server's own
+patch and is not in this repository. Before it asks for a switch it tells the reMarkable to sync (the list's own retry for that document,
 and the sync check), and after an answer that agrees it starts the sync check again. A refusal is answered with 422
 and its reason, which the entry shows. A switch the server holds until the sync is answered with a `request`; the
 menu then asks `GET <url>/api/switch/<request>` once a second while the answer's `state` is `held`, and shows the
