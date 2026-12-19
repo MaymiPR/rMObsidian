@@ -14,17 +14,17 @@ One command proves a change locally, before CI runs the same checks on the pull 
 bash scripts/check.sh
 ```
 
-It runs the repository checks, the check of the reMarkable file and the lint tools, and the plugin's lint and build, prints one
-`CHECK` line and exits 0 only when no step failed and none is incomplete. Run it before every commit that is handed
+It runs the repository checks, the check of the reMarkable file and the lint tools, and the plugin's lint, build,
+tests and audit, prints one `CHECK` line and exits 0 only when no step failed and none is incomplete. Run it before every commit that is handed
 over, every push and every pull request. It never installs a tool and never downloads a dependency.
 
 ## Where things are
 
 | Path | Holds |
 |---|---|
-| `remarkable/` | `rmobsidian-<software>.qmd`, the entries under More, the example of its settings file and its two icons |
+| `remarkable/` | `rmobsidian-<software>.qmd`, the entries under More, and the example of its settings file |
 | `plugin/` | the Obsidian plugin's sources; `main.js` is built and never tracked |
-| `docs/` | `INSTALL.md`, `BUILDING.md`, branding, screenshots |
+| `docs/` | `INSTALL.md`, `HOW-IT-WORKS.md`, `BUILDING.md`, branding, screenshots |
 | `scripts/` | the check, the version and the release-notes scripts |
 
 ## Rules for a change
@@ -37,9 +37,8 @@ over, every push and every pull request. It never installs a tool and never down
 - A change to what happens to a note or a page belongs in rmfakecloud-rs, with a test there. A change here to what a
   user sees runs on a device before it is merged: the check proves the files are well formed, not what a reMarkable
   or Obsidian does with them.
-- The `.qmd` file follows what `scripts/check_qmd.py` enforces: no `//` outside a quoted string in code, braces
-  around every handler that is a statement, and menu icons of our own read from
-  `file:///home/root/.config/rmobsidian/archive-*.svg`.
+- The `.qmd` file follows what `scripts/check_qmd.py` enforces: no `//` outside a quoted string in code, and braces
+  around every handler that is a statement.
 - The reMarkable part keeps working with the server as it is installed: a request the server does not know yet has
   a fallback, and an answer field it does not send yet is optional.
 - Messages a user reads say "server", never the machine it runs on.

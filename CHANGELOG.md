@@ -67,13 +67,6 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
   first level, a. at the second and i. at the third, as on the reMarkable, while you edit and in reading view.
 - **Empty folders (Plugin):** empty folders inside the vault's reMarkable folder are removed, such as one left
   after deleting its last note by hand; LiveSync syncs notes, not folders, so the server can not see them.
-- **Archive icons (reMarkable menu):** the reMarkable's archive entry shows a cloud with an arrow, and **Archive on
-  the server** a server with an arrow, so the two read apart; each falls back to the reMarkable's own icon.
-- **Archive icons (reMarkable menu):** the icons are files beside `config.qml` (`archive-cloud` and `archive-server`,
-  in `remarkable/`), since the menu does not draw an icon written into the menu file; without them nothing changes.
-- **Archive icons (reMarkable menu):** the menu's icons go through the reMarkable's own image provider, which knows
-  only its own icons; the picture inside each archive entry's icon is now set to the file instead, so the cloud and
-  server icons show.
 - **One switch per tap (reMarkable menu):** the two switch entries ask the server for what the
   document becomes, a notebook or a PDF, in place of "the other one". A tap repeated before the reMarkable has synced
   changes nothing more, where each one made a new document before; the notice then reads "Already a notebook,

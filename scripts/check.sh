@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The local check: the steps of the Lint and CI workflows on this machine. It is the proof of a change while the
-# repository is private and no workflow runs (STANDARDS.md, CI and release standard, rule 7).
+# The local check: the steps of the Lint and CI workflows on this machine, run before every push (STANDARDS.md, CI
+# and release standard, rule 7).
 #
 #   bash scripts/check.sh
 #
@@ -50,14 +50,6 @@ if [ -f plugin/package.json ]; then
     if have node; then run plugin-test npm --prefix plugin test; else note plugin-test incomplete; fi
     # asks the npm registry for advisories against the packages the lock file names; it installs nothing
     if have npm; then run plugin-audit npm --prefix plugin audit; else note plugin-audit incomplete; fi
-fi
-
-mapfile -t APPS < <(git ls-files 'remarkable/*/build.sh')
-if [ "${#APPS[@]}" -gt 0 ]; then
-    RCC="${RCC:-$(command -v rcc || ls /usr/lib/qt6/libexec/rcc 2>/dev/null || true)}"
-    if [ -n "$RCC" ]; then
-        for app in "${APPS[@]}"; do RCC="$RCC" run "remarkable-$(basename "$(dirname "$app")")" sh "$app"; done
-    else note remarkable-app incomplete; fi
 fi
 
 echo "CHECK$RESULT"

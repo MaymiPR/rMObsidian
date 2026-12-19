@@ -11,11 +11,14 @@ Node 22 and npm.
 cd plugin
 npm ci
 npx eslint --max-warnings 0 .
+npm test
 npm run build
 ```
 
 [`npm ci`](https://docs.npmjs.com/cli/commands/npm-ci) installs exactly what the lock file names; the lint run
-applies the rules of Obsidian's own plugin (zero warnings); the build type-checks and writes `main.js`. Copy
+applies the rules of Obsidian's own plugin (zero warnings); [`npm test`](https://docs.npmjs.com/cli/commands/npm-test)
+runs the tests in `src/` with [Node's test runner](https://nodejs.org/api/test.html); the build type-checks and
+writes `main.js`. Copy
 `main.js`, `manifest.json` and `styles.css` into `.obsidian/plugins/rmobsidian/` of a vault to try it.
 
 ## reMarkable
@@ -27,4 +30,4 @@ reads it the way xovi's loader does and reports what would make the reMarkable d
 ## The local check
 
 `bash scripts/check.sh` runs the repository checks, the check of the reMarkable file, the lint tools and the
-plugin's lint and build, and prints one `CHECK` line. CONTRIBUTING.md says when it is required.
+plugin's lint, build, tests and audit, and prints one `CHECK` line. CONTRIBUTING.md says when it is required.

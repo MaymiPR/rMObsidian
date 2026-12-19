@@ -53,6 +53,9 @@ const ICON_SVG =
 	'<path d="M47.5 51 L49.9 18.5 M47.5 51 L58.6 74.5 M47.5 51 L28.1 47.7" stroke="var(--background-primary)" stroke-width="2.6"/>' +
 	"</g>";
 
+/** The vault folder the server keeps for the reMarkable's notebooks, its trash, ink and its own two files. */
+const REMARKABLE_DIR = "reMarkable";
+
 type FolderKind = "send" | "import";
 type PageId = "notes" | "removing";
 const PAGES: Record<PageId, string> = {
@@ -271,7 +274,6 @@ export default class RmObsidianPlugin extends Plugin {
 		return (this.status?.conflicts ?? []).filter((c) => this.app.vault.getAbstractFileByPath(c.copy) !== null);
 	}
 
-	/** Is this note one that travels: sent to the reMarkable, or brought in from it? */
 	/** Draw open notes in reading view again, after a setting that changes how they look. */
 	redrawReading() {
 		this.app.workspace.iterateAllLeaves((leaf) => {
@@ -279,6 +281,7 @@ export default class RmObsidianPlugin extends Plugin {
 		});
 	}
 
+	/** Is this note one that travels: sent to the reMarkable, or brought in from it? */
 	syncs(path: string): boolean {
 		if (!this.ready || !path.endsWith(".md")) return false;
 		return path.startsWith("reMarkable/") || isOn(this.settings.send, parentOf(path) ?? "");
@@ -293,7 +296,8 @@ export default class RmObsidianPlugin extends Plugin {
 
 	/**
 	 * Can this note's reMarkable copy be archived: a sent note, or a note made from a notebook, when the server is
-	 * rmfakecloud (the rmObsidian Server has no archive). The server says so in Recent activity when it has no copy.
+	 * rmfakecloud (the retired rmObsidian Server had no archive). The server says so in Recent activity when it has
+	 * no copy.
 	 */
 	archivable(file: TFile): boolean {
 		if (!this.ready || file.extension !== "md" || !this.status?.server.startsWith("rmfakecloud")) return false;
@@ -462,9 +466,6 @@ export default class RmObsidianPlugin extends Plugin {
 	}
 }
 
-/** The vault folder the server keeps for the reMarkable's notebooks, its trash, ink and its own two files. */
-const REMARKABLE_DIR = "reMarkable";
-
 class RmObsidianSettingTab extends PluginSettingTab {
 	private open = false;
 	private statusEl: HTMLElement | null = null;
@@ -603,9 +604,7 @@ class RmObsidianSettingTab extends PluginSettingTab {
 
 	/** Notes changed on both sides, waiting for a choice. */
 	private drawConflicts(el: HTMLElement) {
-		const conflicts = (this.plugin.status?.conflicts ?? []).filter(
-			(c) => this.app.vault.getAbstractFileByPath(c.copy) !== null,
-		);
+		const conflicts = this.plugin.openConflicts();
 		if (conflicts.length === 0 || !this.plugin.ready) return;
 		const card = el.createDiv({ cls: "rmobsidian-waiting" });
 		const head = card.createDiv({ cls: "rmobsidian-waiting-head" });
@@ -862,7 +861,6 @@ class RmObsidianSettingTab extends PluginSettingTab {
 			"Notebooks in the chosen reMarkable folders become notes in the folder named reMarkable. Switching a folder off never deletes what is already here.",
 			status.remarkableFolders,
 		);
-
 	}
 
 	private rowsNotes(notes: HTMLElement, settings: SyncSettings) {
@@ -889,7 +887,6 @@ class RmObsidianSettingTab extends PluginSettingTab {
 					});
 				}),
 			);
-
 	}
 
 	private rowsDisplay(display: HTMLElement, settings: SyncSettings) {
@@ -926,7 +923,6 @@ class RmObsidianSettingTab extends PluginSettingTab {
 					});
 				}),
 			);
-
 	}
 
 	private rowsConflicts(conflicts: HTMLElement, settings: SyncSettings) {
@@ -948,7 +944,6 @@ class RmObsidianSettingTab extends PluginSettingTab {
 						});
 					}),
 			);
-
 	}
 
 	private folderRow(el: HTMLElement, kind: FolderKind, name: string, explain: string, folders: string[]) {

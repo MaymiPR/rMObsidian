@@ -1,6 +1,6 @@
 // The two files rmObsidian keeps in the vault, and the rules for reading them.
 //
-// The plugin writes the settings file and only reads the status file; rmObsidian Server
+// The plugin writes the settings file and only reads the status file; the server
 // does the opposite. Neither side ever writes the other's file, so the two cannot overwrite
 // each other. LiveSync carries both files between this device and the server. Both are found
 // whatever the case of their names (spelling.ts): before the project's rename they were
@@ -383,7 +383,7 @@ export function parentOf(path: string): string | null {
 
 /**
  * Does this folder sync? Its own choice counts first, then the nearest parent folder's,
- * and with neither it does not. rmObsidian Server applies the same rule.
+ * and with neither it does not. The server applies the same rule.
  */
 export function isOn(explicit: Choices, path: string): boolean {
 	let at: string | null = path;
@@ -432,7 +432,7 @@ export interface ShownNumber {
 }
 
 /** A number as the reMarkable writes it at a list level: 1, then a, then i. */
-export function listLabel(n: number, level: number): string {
+function listLabel(n: number, level: number): string {
 	const value = Math.max(1, Math.floor(n));
 	if (level % 3 === 0) return String(value);
 	if (level % 3 === 1) {
@@ -463,7 +463,7 @@ export function listLabel(n: number, level: number): string {
  *
  * The reMarkable stores "a numbered item", not its number, and counts as it draws: a list ends
  * at the first line that is not a list item, a deeper item leaves the outer count alone, and
- * an empty line ends everything. rmObsidian Server reads pages by the same rule.
+ * an empty line ends everything. The server reads pages by the same rule.
  */
 export function remarkableNumbers(lines: string[]): (ShownNumber | null)[] {
 	const out: (ShownNumber | null)[] = [];

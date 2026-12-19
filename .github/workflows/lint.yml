@@ -3,8 +3,7 @@
 # secrets, attribution forms, document style, whitespace, versions), the workflows (actionlint 1.7.12 with
 # shellcheck) and the shell scripts. A warning fails the run (STANDARDS.md, zero warnings).
 # Trigger: push to main, pull requests, and by hand. Runner: one ubuntu-24.04 job, Python 3.12.
-# Does not: build or test the code (ci.yml does). A private repository keeps this workflow disabled and runs
-# scripts/check.sh instead.
+# Does not: build or test the code (ci.yml does).
 name: Lint
 
 on:

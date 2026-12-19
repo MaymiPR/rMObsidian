@@ -2,7 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import obsidianmd from "eslint-plugin-obsidianmd";
 
 export default defineConfig([
-	globalIgnores(["node_modules", "main.js", "esbuild.config.mjs", ".cmtest"]),
+	globalIgnores(["node_modules", "main.js", "esbuild.config.mjs"]),
 	...obsidianmd.configs.recommended,
 	{
 		// The name is the project's name, which holds the name of the app it connects to. The rule guards the
