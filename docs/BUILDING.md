@@ -1,4 +1,4 @@
-# Building rMObsidian from source
+# Building rmObsidian from source
 
 How to build each part on your own machine. A release is built the same way by the Build and release workflow.
 The server is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs) and is built from its own repository.

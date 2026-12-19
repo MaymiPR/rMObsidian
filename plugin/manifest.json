@@ -1,6 +1,6 @@
 {
 	"id": "rmobsidian",
-	"name": "rMObsidian",
+	"name": "rmObsidian",
 	"version": "1.0.0",
 	"minAppVersion": "1.6.6",
 	"description": "Choose which notes go to your reMarkable and which notebooks come back, and see how the sync is doing. Needs its server part running on your own machine.",

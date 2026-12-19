@@ -1,6 +1,6 @@
-# rMObsidian Plugin
+# rmObsidian Plugin
 
-The settings screen for rMObsidian inside Obsidian: choose which vault folders go to the
+The settings screen for rmObsidian inside Obsidian: choose which vault folders go to the
 reMarkable and which reMarkable folders come into the vault, pause everything, and see how the
 server is doing.
 

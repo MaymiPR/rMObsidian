@@ -1,6 +1,6 @@
 # Security
 
-rMObsidian's reMarkable part asks the server ([rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs)) to switch or
+rmObsidian's reMarkable part asks the server ([rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs)) to switch or
 archive a document, with a token kept in a file on the reMarkable. Its plugin writes a settings file in the vault that
 the server follows. A way to make the reMarkable part or the plugin run something from the content of a note, a
 notebook or a server's answer, to make them send the token anywhere but the server named in the settings file, or to
@@ -19,8 +19,8 @@ made public; the advisory then names the fixed version and credits the reporter,
 made is in [CONTRIBUTING.md](https://github.com/MaymiPR/rmfakecloud-rs/blob/main/CONTRIBUTING.md#security-fixes).
 
 Every release lists its files in `SHA256SUMS.txt` and carries GitHub build provenance attestations
-(`gh attestation verify <file> --repo MaymiPR/rMObsidian`). No other download location is the project's. The image
-`ghcr.io/maymipr/rmobsidian` of the retired rMObsidian Server gets no fixes.
+(`gh attestation verify <file> --repo MaymiPR/rmObsidian`). No other download location is the project's. The image
+`ghcr.io/maymipr/rmobsidian` of the retired rmObsidian Server gets no fixes.
 
 The token in `config.qml` is a secret: the file is readable by the reMarkable's own user only, and is never attached
 to an issue.

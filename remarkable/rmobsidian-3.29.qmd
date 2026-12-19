@@ -1,4 +1,4 @@
-; rMObsidian: entries under "More" in the bar that appears when you hold a document in
+; rmObsidian: entries under "More" in the bar that appears when you hold a document in
 ; the list, for one selected document or several. "Send to vault as PDF" and "Send to vault
 ; as PNG" sit below the reMarkable's own "Send by email", when config.qml names the vault's
 ; address: the reMarkable draws each document itself and mails it to that address, which the
@@ -98,7 +98,7 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                     try {
                         actionHeader.explorer.retrySync(raw);
                     } catch (e) {
-                        console.log("rMObsidian: no sync of the document: " + e);
+                        console.log("rmObsidian: no sync of the document: " + e);
                     }
                     w.syncNow();
                     // the server is asked for the form by name, so a tap repeated before the reMarkable has
@@ -146,7 +146,7 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                     if (!watched || asking) return;
                     asked++;
                     if (asked > 45) {
-                        console.log("rMObsidian: no outcome for " + watched + " in time");
+                        console.log("rmObsidian: no outcome for " + watched + " in time");
                         finished(false, qsTr("the server did not say what became of it"));
                         return;
                     }
@@ -164,7 +164,7 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                             if (xhr.status === 200 && answer && answer.state === "held") return;
                             // no answer at all: asked again at the next turn
                             if (xhr.status === 0) return;
-                            console.log("rMObsidian: outcome " + xhr.status + " " + xhr.responseText);
+                            console.log("rmObsidian: outcome " + xhr.status + " " + xhr.responseText);
                             if (xhr.status === 200 && answer && answer.state === "failed") finished(false, answer.message ? String(answer.message) : qsTr("the server gave no reason"));
                             else if (xhr.status === 200 && answer && answer.state === "done") finished(true, "");
                             else finished(false, qsTr("server error ") + xhr.status);
@@ -217,7 +217,7 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                                 mailer = made;
                             }
                         } catch (e) {
-                            console.log("rMObsidian: no mail queue (" + i + "): " + e);
+                            console.log("rmObsidian: no mail queue (" + i + "): " + e);
                         }
                     }
                     return mailer;
@@ -234,19 +234,19 @@ AFFECT /qml/device/view/navigator/ActionHeader.qml
                             if (!mailing) return;
                             waited++;
                             if (waited > 180) {
-                                console.log("rMObsidian: the mail queue said nothing in time");
+                                console.log("rmObsidian: the mail queue said nothing in time");
                                 finished(false, qsTr("the reMarkable did not say whether it went"));
                             }
                         });
                     } catch (e) {
-                        console.log("rMObsidian: not sent: " + e);
+                        console.log("rmObsidian: not sent: " + e);
                         mailing = false;
                         settleNow = null;
                         settle(false, qsTr("cannot send from here"));
                     }
                 }
                 function mailed(went, message) {
-                    console.log("rMObsidian: the mail queue says " + (went ? "sent" : "not sent") + ": " + message + (mailing ? "" : " (not one of these)"));
+                    console.log("rmObsidian: the mail queue says " + (went ? "sent" : "not sent") + ": " + message + (mailing ? "" : " (not one of these)"));
                     if (!mailing) return;
                     finished(went, String(message));
                 }
@@ -332,9 +332,9 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         try {
                             var pdf = rmVaultPdfIcon.status === Image.Ready && homeCloudMenu.drawWith(rmVaultItem, pdfIcon);
                             var png = rmVaultPngIcon.status === Image.Ready && homeCloudMenu.drawWith(rmVaultPngItem, pngIcon);
-                            console.log("rMObsidian: vault icons drawn: pdf " + pdf + ", png " + png);
+                            console.log("rmObsidian: vault icons drawn: pdf " + pdf + ", png " + png);
                         } catch (e) {
-                            console.log("rMObsidian: vault icons not drawn: " + e);
+                            console.log("rmObsidian: vault icons not drawn: " + e);
                         }
                     }
                     Component.onCompleted: {
@@ -471,7 +471,7 @@ AFFECT /qml/device/view/navigator/MyFilesMoreFoldout.qml
                         if (settings) return true;
                         var component = Qt.createComponent("file:///home/root/.config/rmobsidian/config.qml");
                         if (component.status !== Component.Ready) {
-                            console.log("rMObsidian: " + component.errorString());
+                            console.log("rmObsidian: " + component.errorString());
                             return false;
                         }
                         var loaded = component.createObject(rmObsidianItem);

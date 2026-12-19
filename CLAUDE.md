@@ -1,6 +1,6 @@
-# CLAUDE.md: instructions for working in rMObsidian
+# CLAUDE.md: instructions for working in rmObsidian
 
-rMObsidian connects a reMarkable to an Obsidian vault through a server the owner runs (AGPL-3.0). The server is
+rmObsidian connects a reMarkable to an Obsidian vault through a server the owner runs (AGPL-3.0). The server is
 rmfakecloud-rs (its own repository, Rust), which does the syncing itself. This repository holds the two parts that
 run elsewhere: the reMarkable part (one `.qmd` file for the reMarkable's interface) and the plugin (TypeScript,
 Obsidian). Read this page first, then [CONTRIBUTING.md](CONTRIBUTING.md) (how to build, test,

@@ -1,4 +1,4 @@
-# Installing rMObsidian
+# Installing rmObsidian
 
 Every step to a working installation: the vault connected to the server, the reMarkable part and the plugin. Each
 step names the machine it runs on, says what its commands do and ends with a check. Updating and what to look at
@@ -18,7 +18,7 @@ with. It keeps the vault and the reMarkable in step itself; nothing else runs be
 The reMarkable part is written for reMarkable software 3.29. The README's compatibility table lists what has run on
 a device.
 
-rMObsidian has been tested on the reMarkable Paper Pro Move only. On another model the steps may differ, and parts
+rmObsidian has been tested on the reMarkable Paper Pro Move only. On another model the steps may differ, and parts
 may not work.
 
 The machines are named `[computer]` (where you sit, with Obsidian and a browser) and `[reMarkable]` (reached from the
@@ -59,7 +59,7 @@ and shows the installed version. Without the link:
 1. On the Obsidian page, open **Switch notes on the reMarkable** and choose **Download the files**. `config.qml` and
    `rmobsidian-3.29.qmd`, at the commit the server is made for, land in the downloads folder. The token in
    `config.qml` is made for the menu only; making a new file stops the old one. The same file is also in this
-   repository's [releases](https://github.com/MaymiPR/rMObsidian/releases), under **Assets**.
+   repository's [releases](https://github.com/MaymiPR/rmObsidian/releases), under **Assets**.
 2. Open a terminal in the folder the files are in.
 3. Give the page the reMarkable's address (`10.11.99.1` over the USB cable) and copy the commands it shows. They run
    in a terminal on this computer and ask for the reMarkable's SSH password, which the reMarkable shows under
@@ -93,10 +93,10 @@ The plugin shows the settings of Step 2 inside Obsidian, with the status, confli
 server works the same without it.
 
 1. In Obsidian, install **BRAT** from Community plugins and enable it.
-2. Run the command **BRAT: Add a beta plugin for testing**, enter `MaymiPR/rMObsidian`, and let it enable the
+2. Run the command **BRAT: Add a beta plugin for testing**, enter `MaymiPR/rmObsidian`, and let it enable the
    plugin. [BRAT's guide](https://github.com/TfTHacker/obsidian42-brat#readme) describes the command; BRAT also keeps
    the plugin up to date.
-3. Open Settings, rMObsidian.
+3. Open Settings, rmObsidian.
 
 The plugin also styles notebooks in the vault: page images keep their place while they update, a notebook's note
 shows its pages at a readable size, and the folders of page images stay out of the file list.
@@ -115,12 +115,12 @@ pass.
 | Plugin | BRAT updates it; or its command **Check for updates to all beta plugins** |
 | reMarkable | Replace the `.qmd` file when a release says it changed, and restart the mods. After a software update of the reMarkable, wait for a file named for the new version |
 
-## Moving from the rMObsidian Server
+## Moving from the rmObsidian Server
 
-Earlier versions of rMObsidian had a server of their own, a Docker image beside rmfakecloud. It is retired. The
+Earlier versions of rmObsidian had a server of their own, a Docker image beside rmfakecloud. It is retired. The
 server's Obsidian guide describes
 [the move](https://github.com/MaymiPR/rmfakecloud-rs/blob/main/docs/usage/obsidian.md#moving-from-the-rmobsidian-server):
-stop the rMObsidian Server, connect the vault, and bring over its `state.json` once, so nothing is brought in or
+stop the rmObsidian Server, connect the vault, and bring over its `state.json` once, so nothing is brought in or
 sent twice. The plugin and the `.qmd` file stay; the reMarkable needs a `config.qml` made by Step 3.
 
 ## When a check fails

@@ -2,7 +2,7 @@
   "name": "rmobsidian-plugin",
   "version": "1.0.0",
   "private": true,
-  "description": "Settings screen for rMObsidian: choose what syncs between an Obsidian vault and a reMarkable.",
+  "description": "Settings screen for rmObsidian: choose what syncs between an Obsidian vault and a reMarkable.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {

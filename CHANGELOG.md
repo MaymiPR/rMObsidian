@@ -14,10 +14,10 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
 
 ### New
 
-- **The server is rmfakecloud-rs (Server):** the rMObsidian Server, a Docker image that ran beside the cloud
+- **The server is rmfakecloud-rs (Server):** the rmObsidian Server, a Docker image that ran beside the cloud
   replacement, is retired and its code is no longer in this repository. rmfakecloud-rs does all of its work itself:
   connect the vault under **Integrations** in its web app, which also makes `config.qml` for the reMarkable. The
-  entries below marked Server describe what it does. To move, stop the rMObsidian Server and bring its `state.json`
+  entries below marked Server describe what it does. To move, stop the rmObsidian Server and bring its `state.json`
   over once, as [docs/INSTALL.md](docs/INSTALL.md) describes; the image `ghcr.io/maymipr/rmobsidian` gets no new
   versions.
 - **Send to vault (reMarkable menu):** two new entries under **More**, below **Send by email**, mail one document
@@ -79,7 +79,7 @@ is [rmfakecloud-rs](https://github.com/MaymiPR/rmfakecloud-rs), which syncs the 
   changes nothing more, where each one made a new document before; the notice then reads "Already a notebook,
   syncing" or "Already a PDF, syncing".
 - **The menu file loads again (reMarkable):** a `//` in a pattern in `rmobsidian-3.29.qmd` was read by xovi's
-  qmldiff as a comment, so the reMarkable dropped the whole file and every rMObsidian entry left the More menu.
+  qmldiff as a comment, so the reMarkable dropped the whole file and every rmObsidian entry left the More menu.
   `scripts/check_qmd.py` now reads the file as qmldiff does (comments, and where a value ends), in the check and
   in CI; the icon handlers are written with braces, which qmldiff needs.
 
